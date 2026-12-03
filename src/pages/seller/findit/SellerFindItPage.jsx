@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CheckBadgeIcon, MapPinIcon, MagnifyingGlassIcon, PaperAirplaneIcon, TagIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { createFinditOffer, getFinditRequests, getSellerFinditOffers, withdrawFinditOffer } from '../../../services/api';
+import { createFinditOffer, getFinditRequests, getSellerFinditOffers, withdrawFinditOffer, getMyProducts } from '../../../services/api';
 import { getImageUrl } from '../../../utils/imageUtils';
 
 const defaultOffer = { title: '', description: '', price: '', condition: 'new' };
@@ -16,8 +16,15 @@ const SellerFindItPage = () => {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [form, setForm] = useState(defaultOffer);
   const [sending, setSending] = useState(false);
+  const [listings, setListings] = useState([]);
+  const [productId, setProductId] = useState('');
 
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
+  const listingCopy = selectedLanguage.startsWith('ar')
+    ? { link: 'ربط أحد إعلاناتك (اختياري)', none: 'عرض مستقل' }
+    : selectedLanguage.startsWith('fr')
+      ? { link: 'Associer une de vos annonces (facultatif)', none: 'Offre indépendante' }
+      : { link: 'Link one of your listings (optional)', none: 'Independent offer' };
   const locale = selectedLanguage.startsWith('ar') ? 'ar-MA' : selectedLanguage.startsWith('fr') ? 'fr-MA' : 'en-MA';
   const formatMoney = (value) => `${Number(value || 0).toLocaleString(locale)} MAD`;
   const status = (value) => t(`findit.status.${value}`, { defaultValue: value });
@@ -49,7 +56,21 @@ const SellerFindItPage = () => {
   }, [t]);
 
   const existingFor = (requestId) => offers.find((offer) => Number(offer.request_id) === Number(requestId));
-  const openOffer = (request) => { setSelectedRequest(request); setForm({ ...defaultOffer, title: request.title }); };
+  const openOffer = async (request) => {
+    setSelectedRequest(request);
+    setProductId('');
+    setForm({ ...defaultOffer, title: request.title });
+    setListings([]);
+    try {
+      const response = await getMyProducts();
+      setListings((response.data.products || []).filter(p => p.status === 'published' && Number(p.stock) > 0 && (!p.marketplace_section || p.marketplace_section === 'products')));
+    } catch { /* Independent offers remain available if listings cannot be loaded. */ }
+  };
+  const selectListing = (id) => {
+    setProductId(id);
+    const product = listings.find(p => String(p.id) === id);
+    if (product) setForm({ title: product.title, description: product.description || '', price: String(product.price), condition: product.condition === 'used_as_new' ? 'used' : product.condition === 'new' ? 'new' : 'used' });
+  };
 
   const sendOffer = async (event) => {
     event.preventDefault();
@@ -61,7 +82,7 @@ const SellerFindItPage = () => {
     }
     setSending(true);
     try {
-      await createFinditOffer(selectedRequest.id, { ...form, price });
+      await createFinditOffer(selectedRequest.id, { ...form, price, ...(productId ? { product_id: Number(productId) } : {}) });
       toast.success(t('findit.seller.sent'));
       setSelectedRequest(null);
       setForm(defaultOffer);
@@ -125,6 +146,7 @@ const SellerFindItPage = () => {
           <form className="seller-findit-form" onSubmit={sendOffer}>
             <button className="seller-findit-close" type="button" onClick={() => setSelectedRequest(null)} aria-label={t('common.closeMenu')}><XMarkIcon /></button>
             <p>{t('findit.seller.reply')}</p><h2>{selectedRequest.title}</h2><span className="seller-findit-form-note">{t('findit.seller.formNote')}</span>
+            <label><span>{listingCopy.link}</span><select value={productId} onChange={(event) => selectListing(event.target.value)}><option value="">{listingCopy.none}</option>{listings.map(product => <option key={product.id} value={product.id}>{product.title}</option>)}</select></label>
             <label><span>{t('findit.seller.solutionTitle')}</span><input value={form.title} minLength="3" maxLength="160" onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required /></label>
             <label><span>{t('findit.seller.solutionDescription')}</span><textarea value={form.description} minLength="10" maxLength="2000" rows="4" onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} required /></label>
             <div className="seller-findit-form-grid">

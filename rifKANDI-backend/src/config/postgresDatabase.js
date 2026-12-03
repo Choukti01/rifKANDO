@@ -29,6 +29,7 @@ const TABLES_WITHOUT_NUMERIC_ID = new Set([
   'passkey_credentials',
   'pending_registrations',
   'phone_verification_challenges',
+  'findit_offer_products',
   // Service profiles intentionally use the provider's user_id as their
   // primary key. They are upserted and therefore must never receive the
   // compatibility adapter's automatic `RETURNING id` clause.

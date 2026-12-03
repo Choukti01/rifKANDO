@@ -59,6 +59,7 @@ const safeRequest = (request) => ({
 
 const safeOfferForBuyer = (offer) => ({
   id: offer.id,
+  product_id: offer.product_id || null,
   request_id: offer.request_id,
   title: offer.title,
   description: offer.description,
@@ -242,8 +243,9 @@ const createFindItRoutes = ({
         WHERE r.buyer_id = ? ORDER BY r.created_at DESC`, [req.user.id]);
       const requestIds = requests.map((request) => request.id);
       const offers = requestIds.length === 0 ? [] : await all(db, `
-        SELECT fo.*, u.name AS seller_name, u.profilePicture AS seller_profile_picture
+        SELECT fo.*, fp.product_id, u.name AS seller_name, u.profilePicture AS seller_profile_picture
         FROM findit_offers fo
+        LEFT JOIN findit_offer_products fp ON fp.offer_id = fo.id
         JOIN users u ON u.id = fo.seller_id
         WHERE fo.request_id IN (${requestIds.map(() => '?').join(', ')})
         ORDER BY fo.created_at DESC
@@ -310,6 +312,13 @@ const createFindItRoutes = ({
           [request.id, req.user.id]
         );
         if (existing) throw new FindItError('You already have an offer on this request. Update or withdraw it from your dashboard.', 409);
+        if (req.body.product_id !== undefined) {
+          const product = await get(transaction, WalletService.lockForUpdate('SELECT id, seller_id, status, stock, marketplace_section FROM products WHERE id = ?'), [req.body.product_id]);
+          if (!product || Number(product.seller_id) !== Number(req.user.id)) throw new FindItError('Listing not found.', 404);
+          if (product.status !== 'published' || Number(product.stock) < 1 || (product.marketplace_section && product.marketplace_section !== 'products')) {
+            throw new FindItError('This listing is no longer available.', 409);
+          }
+        }
         const inserted = await transaction.run(`
           INSERT INTO findit_offers
             (request_id, seller_id, title, description, price, price_minor, delivery_fee,
@@ -322,6 +331,9 @@ const createFindItRoutes = ({
           // compatibility. COD Operations owns the actual delivery deadline.
           req.body.condition, 3,
         ]);
+        if (req.body.product_id !== undefined) {
+          await transaction.run('INSERT INTO findit_offer_products (offer_id, product_id) VALUES (?, ?)', [inserted.lastID, req.body.product_id]);
+        }
         const offer = await get(transaction, 'SELECT * FROM findit_offers WHERE id = ?', [inserted.lastID]);
         return { offer, request };
       });
@@ -453,6 +465,15 @@ const createFindItRoutes = ({
         }
         if (Number(offer.seller_id) === Number(req.user.id)) throw new FindItError('You cannot accept your own offer.', 422);
 
+        const linked = await get(transaction, 'SELECT product_id FROM findit_offer_products WHERE offer_id = ?', [offer.id]);
+        if (linked) {
+          if (!linked.product_id) throw new FindItError('The linked listing is no longer available.', 409);
+          const reservation = await transaction.run(
+            "UPDATE products SET stock = stock - 1, sold = COALESCE(sold, 0) + 1 WHERE id = ? AND seller_id = ? AND status = 'published' AND stock > 0",
+            [linked.product_id, offer.seller_id]
+          );
+          if (reservation.changes !== 1) throw new FindItError('The linked listing is no longer available.', 409);
+        }
         const address = WalletService.sanitizeShippingAddress(req.body.shippingAddress);
         const priceMinor = minorFromRow(offer, 'price_minor', 'price');
         const deliveryFeeMinor = 0;
@@ -466,6 +487,12 @@ const createFindItRoutes = ({
           VALUES (?, ?, ?, ?, 'findit', 'cash', 'pending', ?, ?, 'pending')
         `, [number, req.user.id, Money.fromMinor(totalMinor), totalMinor, JSON.stringify(address), req.body.notes || '']);
         const orderId = orderInsert.lastID;
+        if (linked) {
+          await transaction.run(
+            'INSERT INTO order_items (order_id, product_id, quantity, price, price_minor, product_title) VALUES (?, ?, 1, ?, ?, ?)',
+            [orderId, linked.product_id, Money.fromMinor(priceMinor), priceMinor, offer.title]
+          );
+        }
         await transaction.run(`
           INSERT INTO findit_orders
             (order_id, request_id, offer_id, seller_id, item_title, item_description, item_condition,

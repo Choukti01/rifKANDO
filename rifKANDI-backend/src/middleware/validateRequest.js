@@ -890,7 +890,7 @@ const finditRequestPayload = (body) => {
 
 const finditOfferPayload = (body, partial) => {
   object(body);
-  onlyKeys(body, ['title', 'description', 'price', 'condition']);
+  onlyKeys(body, partial ? ['title', 'description', 'price', 'condition'] : ['title', 'description', 'price', 'condition', 'product_id']);
   const result = {
     title: body.title === undefined ? undefined : text(body.title, 'title', { required: true, min: 3, max: 160 }),
     description: body.description === undefined ? undefined : text(body.description, 'description', { required: true, min: 10, max: 2_000 }),
@@ -903,6 +903,7 @@ const finditOfferPayload = (body, partial) => {
     }
   }
   const sanitized = Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined));
+  if (!partial && body.product_id !== undefined) sanitized.product_id = positiveId(body.product_id, 'product_id');
   if (partial && Object.keys(sanitized).length === 0) fail('body', 'must include at least one editable field.');
   return sanitized;
 };

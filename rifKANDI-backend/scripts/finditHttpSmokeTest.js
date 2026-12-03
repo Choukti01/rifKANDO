@@ -8,7 +8,18 @@ const bcrypt = require('bcryptjs');
 
 const testDirectory = path.join(os.tmpdir(), `rifkando-findit-${crypto.randomUUID()}`);
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_PATH = path.join(testDirectory, 'rifkando.db');
+if (process.env.FINDIT_TEST_DATABASE_URL) {
+  const url = new URL(process.env.FINDIT_TEST_DATABASE_URL);
+  assert.equal(url.hostname, '127.0.0.1', 'PostgreSQL tests require a disposable loopback database');
+  assert.equal(url.pathname, '/findit_retry_test');
+  assert.equal(url.search, '');
+  process.env.DATABASE_ENGINE = 'postgres';
+  process.env.DATABASE_URL = url.href;
+  process.env.POSTGRES_SSL = 'false';
+} else {
+  process.env.DATABASE_ENGINE = 'sqlite';
+  process.env.DATABASE_PATH = path.join(testDirectory, 'rifkando.db');
+}
 process.env.UPLOADS_DIR = path.join(testDirectory, 'uploads');
 process.env.OBJECT_STORAGE_DRIVER = 'local';
 process.env.JWT_SECRET = 'test-jwt-secret-that-is-long-enough-for-findit-tests';
@@ -53,12 +64,13 @@ async function run() {
   await db.ready;
   const password = 'correct horse battery staple';
   const hash = await bcrypt.hash(password, 12);
-  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'buyer', 1)", ['FINDit Buyer', 'buyer@example.test', hash]);
-  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'buyer', 1)", ['Other Buyer', 'other-buyer@example.test', hash]);
-  const seller = await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'seller', 1)", ['Parts Seller', 'seller@example.test', hash]);
-  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'seller', 1)", ['Other Seller', 'other-seller@example.test', hash]);
-  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'finance', 1)", ['Finance Operator', 'finance@example.test', hash]);
-  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'operations', 1)", ['COD Operator', 'operations@example.test', hash]);
+  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'buyer', TRUE)", ['FINDit Buyer', 'buyer@example.test', hash]);
+  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'buyer', TRUE)", ['Other Buyer', 'other-buyer@example.test', hash]);
+  const seller = await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'seller', TRUE)", ['Parts Seller', 'seller@example.test', hash]);
+  const listing = await runStatement("INSERT INTO products (title, price, seller_id, stock, status) VALUES (?, ?, ?, 1, 'published')", ['Original headlight', 2000, seller.lastID]);
+  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'seller', TRUE)", ['Other Seller', 'other-seller@example.test', hash]);
+  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'finance', TRUE)", ['Finance Operator', 'finance@example.test', hash]);
+  await runStatement("INSERT INTO users (name, email, password, role, is_verified) VALUES (?, ?, ?, 'operations', TRUE)", ['COD Operator', 'operations@example.test', hash]);
   const server = await startServer();
   const port = server.address().port;
   try {
@@ -68,6 +80,87 @@ async function run() {
     const otherSellerSession = await login(port, 'other-seller@example.test', password);
     const financeSession = await login(port, 'finance@example.test', password);
     const operationsSession = await login(port, 'operations@example.test', password);
+
+    const scarce = await runStatement("INSERT INTO products (title, price, seller_id, stock, status) VALUES (?, ?, ?, 1, 'published')", ['Scarce car part', 1000, seller.lastID]);
+    const competition = [];
+    for (const session of [buyerSession, otherBuyerSession]) {
+      const created = await request(port, '/api/findit/requests', {
+        method: 'POST', cookies: session.cookies, csrfToken: session.csrfToken,
+        body: { title: 'Need a scarce car part', description: 'Looking for a replacement part in good condition.', category: 'Auto & Parts', city: 'Tangier', preferred_condition: 'used', budget_max: 2500 },
+      });
+      assert.equal(created.status, 201);
+      const id = (await created.json()).request.id;
+      const offered = await request(port, `/api/findit/requests/${id}/offers`, {
+        method: 'POST', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken,
+        body: { title: 'Scarce car part', description: 'A suitable replacement part in good condition.', price: 1000, condition: 'used', product_id: scarce.lastID },
+      });
+      assert.equal(offered.status, 201);
+      competition.push({ session, offerId: (await offered.json()).offer.id });
+    }
+    const competing = await Promise.all(competition.map(({ session, offerId }, index) => request(port, `/api/findit/offers/${offerId}/checkout`, {
+      method: 'POST', cookies: session.cookies, csrfToken: session.csrfToken,
+      headers: { 'Idempotency-Key': `findit-competing-checkout-${index}` }, body: { shippingAddress, notes: '' },
+    })));
+    assert.deepEqual(competing.map(r => r.status).sort(), [201, 409], 'only one buyer can reserve the last item');
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [scarce.lastID])).stock, 0);
+    const winningOrder = (await competing.find(r => r.status === 201).json()).order;
+    const returnFulfillment = await getRow('SELECT id FROM cod_fulfillments WHERE order_id = ?', [winningOrder.id]);
+    const operationsUser = await getRow("SELECT id FROM users WHERE email = 'operations@example.test'");
+    const financeUser = await getRow("SELECT id FROM users WHERE email = 'finance@example.test'");
+    const cod = require('../src/services/codFulfillmentService');
+    await cod.sellerAction({ fulfillmentId: returnFulfillment.id, sellerId: seller.lastID, action: 'confirm' });
+    await cod.sellerAction({ fulfillmentId: returnFulfillment.id, sellerId: seller.lastID, action: 'request_handoff' });
+    await cod.quoteDeliveryFee({ fulfillmentId: returnFulfillment.id, operationsUserId: operationsUser.id, deliveryFee: 50, deliveryDeadline: new Date(Date.now() + 86400000).toISOString() });
+    await cod.confirmDeliveryPartnerPickup({ fulfillmentId: returnFulfillment.id, operationsUserId: operationsUser.id, carrierName: 'Test', trackingNumber: 'TEST-RETURN-FINDIT' });
+    const deleteShipped = await request(port, `/api/products/${scarce.lastID}`, {
+      method: 'DELETE', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken,
+    });
+    assert.equal(deleteShipped.status, 409, 'a linked listing cannot be deleted while its parcel is in transit');
+    await cod.reportDeliveryOutcome({ fulfillmentId: returnFulfillment.id, operationsUserId: operationsUser.id, outcome: 'refused', note: 'Buyer refused.' });
+    await cod.recordException({ fulfillmentId: returnFulfillment.id, financeUserId: financeUser.id, status: 'refused', note: 'Verified refusal.' });
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [scarce.lastID])).stock, 0, 'refusal alone does not restore stock');
+    await cod.recordException({ fulfillmentId: returnFulfillment.id, financeUserId: financeUser.id, status: 'returned', note: 'Returned to seller.' });
+    await assert.rejects(() => cod.recordException({ fulfillmentId: returnFulfillment.id, financeUserId: financeUser.id, status: 'returned', note: 'Repeated return.' }));
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [scarce.lastID])).stock, 1, 'return restores stock exactly once');
+
+    const otherProduct = await runStatement("INSERT INTO products (title, price, seller_id, stock, status) VALUES (?, ?, ?, 1, 'published')", ['Second headlight', 1000, seller.lastID]);
+    const secondRequestResponse = await request(port, '/api/findit/requests', {
+      method: 'POST', cookies: otherBuyerSession.cookies, csrfToken: otherBuyerSession.csrfToken,
+      body: { title: 'Second headlight for a car', description: 'Looking for a replacement headlight in good condition.', category: 'Auto & Parts', city: 'Tangier', preferred_condition: 'used', budget_max: 2500 },
+    });
+    assert.equal(secondRequestResponse.status, 201);
+    const secondRequest = (await secondRequestResponse.json()).request;
+    const offerBody = { title: 'Second headlight', description: 'A suitable replacement headlight in good condition.', price: 1000, condition: 'used', product_id: otherProduct.lastID };
+    const wrongOwner = await request(port, `/api/findit/requests/${secondRequest.id}/offers`, {
+      method: 'POST', cookies: otherSellerSession.cookies, csrfToken: otherSellerSession.csrfToken, body: offerBody,
+    });
+    assert.equal(wrongOwner.status, 404, 'seller cannot link another seller’s listing');
+    const linkedOffer = await request(port, `/api/findit/requests/${secondRequest.id}/offers`, {
+      method: 'POST', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken, body: offerBody,
+    });
+    assert.equal(linkedOffer.status, 201);
+    const linkedOfferId = (await linkedOffer.json()).offer.id;
+    const acceptLinked = await request(port, `/api/findit/offers/${linkedOfferId}/checkout`, {
+      method: 'POST', cookies: otherBuyerSession.cookies, csrfToken: otherBuyerSession.csrfToken,
+      headers: { 'Idempotency-Key': 'findit-linked-cancel-test' }, body: { shippingAddress, notes: '' },
+    });
+    assert.equal(acceptLinked.status, 201);
+    const linkedOrder = (await acceptLinked.json()).order;
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [otherProduct.lastID])).stock, 0);
+    const cancelLinked = await request(port, `/api/orders/${linkedOrder.id}/cancel`, {
+      method: 'POST', cookies: otherBuyerSession.cookies, csrfToken: otherBuyerSession.csrfToken,
+    });
+    assert.equal(cancelLinked.status, 200);
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [otherProduct.lastID])).stock, 1, 'cancellation restores one unit');
+    await request(port, `/api/orders/${linkedOrder.id}/cancel`, {
+      method: 'POST', cookies: otherBuyerSession.cookies, csrfToken: otherBuyerSession.csrfToken,
+    });
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [otherProduct.lastID])).stock, 1, 'repeat cancellation does not duplicate stock');
+    const deleteCancelled = await request(port, `/api/products/${otherProduct.lastID}`, {
+      method: 'DELETE', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken,
+    });
+    assert.equal(deleteCancelled.status, 200);
+    assert.equal((await deleteCancelled.json()).archived, true, 'completed order history keeps the listing archived');
 
     const create = await request(port, '/api/findit/requests', {
       method: 'POST', cookies: buyerSession.cookies, csrfToken: buyerSession.csrfToken,
@@ -101,7 +194,7 @@ async function run() {
       body: {
         title: 'Compatible original left headlight',
         description: 'Original compatible part, inspected and ready to ship from Tangier.',
-        price: 2000, condition: 'used',
+        price: 2000, condition: 'used', product_id: listing.lastID,
       },
     });
     assert.equal(offerCreate.status, 201, 'seller can send a private FINDit solution');
@@ -129,6 +222,7 @@ async function run() {
       headers: { 'Idempotency-Key': checkoutKey }, body: { shippingAddress, notes: 'Call before delivery.' },
     });
     assert.equal(checkout.status, 201, 'buyer can accept an offer into a cash-on-delivery order');
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [listing.lastID])).stock, 0, 'linked listing is reserved');
     const order = (await checkout.json()).order;
     assert.equal(order.type, 'findit');
     assert.equal(order.total, 2000, 'delivery is quoted by COD Operations after the order is accepted');
@@ -139,6 +233,7 @@ async function run() {
     });
     assert.equal(replay.status, 200, 'checkout retry is idempotent');
     assert.equal((await replay.json()).order.id, order.id, 'retry returns the original FINDit order');
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [listing.lastID])).stock, 0, 'retry does not reserve twice');
 
     const financialSnapshot = await getRow('SELECT * FROM findit_orders WHERE order_id = ?', [order.id]);
     assert.equal(financialSnapshot.commission_minor, 10_000, 'FINDit commission must be exactly 5% of the item price');
@@ -185,7 +280,7 @@ async function run() {
       method: 'POST', cookies: financeSession.cookies, csrfToken: financeSession.csrfToken,
       body: { note: 'Carrier tracking confirmed as delivered.' },
     });
-    assert.equal(delivery.status, 200, 'finance confirms delivery before commission is payable');
+    assert.equal(delivery.status, 200, `finance confirms delivery before commission is payable: ${await delivery.text()}`);
     const dueFulfillment = await getRow('SELECT commission_payment_status, commission_reference FROM cod_fulfillments WHERE id = ?', [fulfillment.id]);
     assert.equal(dueFulfillment.commission_payment_status, 'due');
     assert.ok(dueFulfillment.commission_reference, 'delivery creates an immutable commission reference');

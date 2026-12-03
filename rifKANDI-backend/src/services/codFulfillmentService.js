@@ -1,5 +1,6 @@
 const Money = require('./moneyService');
 const WalletService = require('./walletService');
+const db = require('../config/database');
 
 const SELLER_ACTIONS = new Set(['confirm', 'request_handoff', 'cancel']);
 const PHYSICAL_STATUSES = new Set([
@@ -506,7 +507,7 @@ class CodFulfillmentService {
         `UPDATE cod_fulfillments
          SET status = 'delivered', settlement_status = 'awaiting_remittance',
              commission_payment_status = 'due', commission_reference = ?,
-             commission_due_at = datetime('now', '+3 days'), collection_note = ?,
+             commission_due_at = ${db.dialect === 'postgres' ? "CURRENT_TIMESTAMP + INTERVAL '3 days'" : "datetime('now', '+3 days')"}, collection_note = ?,
              delivered_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
          WHERE id = ? AND status = 'shipped' AND commission_payment_status = 'not_due'`,
         [reference, cleanText(note) || 'Delivery confirmed by rifKANDO finance from carrier evidence.', fulfillment.id]

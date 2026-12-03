@@ -33,6 +33,9 @@ const SQLITE_IMPORT_ORDER = Object.freeze([
   'findit_requests',
   'findit_request_media',
   'findit_offers',
+  'findit_offer_products',
+  'saved_product_searches',
+  'saved_product_search_notifications',
   'orders',
   'order_items',
   'cod_fulfillments',
@@ -89,6 +92,7 @@ const SQLITE_IMPORT_ORDER = Object.freeze([
 ]);
 
 const TABLES_WITHOUT_NUMERIC_ID = new Set([
+  'findit_offer_products',
   'google_verifications',
   'pending_registrations',
   'phone_verification_challenges',

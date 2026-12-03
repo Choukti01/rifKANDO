@@ -1547,6 +1547,10 @@ db.serialize(() => {
       FOREIGN KEY (seller_id) REFERENCES users(id)
     )
   `, (err) => { if (err) console.error('Error creating findit_offers:', err); });
+  db.run(`CREATE TABLE IF NOT EXISTS findit_offer_products (
+    offer_id INTEGER PRIMARY KEY REFERENCES findit_offers(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL
+  )`, (err) => { if (err) console.error('Error creating findit_offer_products:', err); });
   db.run(`
     CREATE TABLE IF NOT EXISTS findit_orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -26,6 +26,7 @@ const EXPECTED_POSTGRES_TABLES = Object.freeze([
   'favorites',
   'findit_checkout_requests',
   'findit_offers',
+  'findit_offer_products',
   'findit_orders',
   'findit_request_media',
   'findit_requests',

@@ -2251,8 +2251,9 @@ app.delete('/api/cart', protect, (req, res) => {
 app.get('/api/orders', protect, (req, res) => {
   db.all(`
     SELECT o.*, 
-      ((SELECT COUNT(*) FROM order_items WHERE order_id = o.id)
-        + (SELECT COUNT(*) FROM findit_orders WHERE order_id = o.id)) as item_count
+      CASE WHEN o.order_type = 'findit' THEN
+        (SELECT COUNT(*) FROM findit_orders WHERE order_id = o.id)
+      ELSE (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) END as item_count
     FROM orders o
     WHERE o.user_id = ?
     ORDER BY o.created_at DESC

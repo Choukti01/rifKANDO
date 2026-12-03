@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { PaperAirplaneIcon, TruckIcon, XCircleIcon } from '@heroicons/react/24/outline';
@@ -136,6 +136,7 @@ const FindItDashboardPage = () => {
                             <article className="findit-buyer-offer" key={offer.id}>
                               <div className="findit-offer-title"><div><span>{offer.seller.name}</span><h4>{offer.title}</h4></div><span className={`findit-offer-state ${offer.status}`}>{labelStatus(offer.status)}</span></div>
                               <p>{offer.description}</p>
+                              {offer.product_id && <Link to={`/product/${offer.product_id}`}>{i18n.resolvedLanguage?.startsWith('ar') ? 'عرض إعلان المنتج' : i18n.resolvedLanguage?.startsWith('fr') ? 'Voir l’annonce du produit' : 'View product listing'}</Link>}
                               <dl>
                                 <div><dt>{t('findit.buyer.item')}</dt><dd>{formatMoney(offer.price)}</dd></div>
                                 <div><dt>{t('findit.buyer.delivery')}</dt><dd>{t('products.deliveryQuotedAfterOrder')}</dd></div>
