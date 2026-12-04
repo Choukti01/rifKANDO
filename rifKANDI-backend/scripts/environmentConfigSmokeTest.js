@@ -104,7 +104,7 @@ withEnvironment(deploymentEnvironment({ DATABASE_ENGINE: 'postgres', DATABASE_PA
   assert.throws(validateEnvironment, /DATABASE_URL is required/);
 });
 
-withEnvironment(deploymentEnvironment({
+if (process.platform === 'win32') withEnvironment(deploymentEnvironment({
   PERSISTENT_STORAGE_ROOT: 'C:\\rifkando-data',
   DATABASE_PATH: 'C:\\rifkando-data\\rifkandi.db',
   UPLOADS_DIR: 'C:\\rifkando-data\\uploads',

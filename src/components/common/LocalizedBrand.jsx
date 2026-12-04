@@ -22,6 +22,7 @@ const LocalizedBrand = ({ children }) => {
         if (!parent || parent.closest('input, textarea, [contenteditable="true"], script, style')) return;
         if (!originals.current.has(node)) originals.current.set(node, node.nodeValue);
         const source = originals.current.get(node);
+        if (!source.includes('FINDit') && !source.includes('FINDiT')) return;
         const replacement = isArabic ? 'جدها' : isFrench ? 'Trouvez-le' : null;
         const next = replacement ? source.replaceAll('FINDiT', replacement).replaceAll('FINDit', replacement) : source;
         if (node.nodeValue !== next) node.nodeValue = next;
