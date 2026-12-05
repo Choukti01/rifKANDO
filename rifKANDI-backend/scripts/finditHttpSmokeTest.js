@@ -81,6 +81,32 @@ async function run() {
     const financeSession = await login(port, 'finance@example.test', password);
     const operationsSession = await login(port, 'operations@example.test', password);
 
+    assert.equal((await request(port, '/api/seller/findit/matches')).status, 401);
+    assert.equal((await request(port, '/api/seller/findit/matches', { cookies: buyerSession.cookies })).status, 403);
+    const matchingProduct = await runStatement("INSERT INTO products (title, description, price, price_minor, seller_id, stock, status, condition, marketplace_section) VALUES (?, ?, 1000, 100000, ?, 1, 'published', 'new', 'products')", ['HP laptop portable', 'A laptop suitable for everyday work.', seller.lastID]);
+    const matchingRequestResponse = await request(port, '/api/findit/requests', {
+      method: 'POST', cookies: buyerSession.cookies, csrfToken: buyerSession.csrfToken,
+      body: { title: 'HP laptop portable', description: 'Looking for a laptop for everyday work.', category: 'Phones & Electronics', city: 'Tangier', preferred_condition: 'new', budget_max: 1500 },
+    });
+    assert.equal(matchingRequestResponse.status, 201);
+    const matchingRequest = (await matchingRequestResponse.json()).request;
+    const suggested = await request(port, '/api/seller/findit/matches', { cookies: sellerSession.cookies });
+    assert.equal(suggested.status, 200);
+    assert.equal(suggested.headers.get('cache-control'), 'no-store');
+    const suggestion = (await suggested.json()).matches.find(m => m.request.id === matchingRequest.id);
+    assert.equal(suggestion.product.id, matchingProduct.lastID);
+    assert.equal(suggestion.request.buyer_id, undefined, 'suggestions do not expose buyer identity');
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [matchingProduct.lastID])).stock, 1);
+    const foreignMatches = await request(port, '/api/seller/findit/matches', { cookies: otherSellerSession.cookies });
+    assert.deepEqual((await foreignMatches.json()).matches, [], 'sellers never receive another seller’s inventory');
+    const matchingOffer = await request(port, `/api/findit/requests/${matchingRequest.id}/offers`, {
+      method: 'POST', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken,
+      body: { title: 'HP laptop portable', description: 'A laptop suitable for everyday work.', price: 1000, condition: 'new', product_id: matchingProduct.lastID },
+    });
+    assert.equal(matchingOffer.status, 201);
+    const afterOffer = await request(port, '/api/seller/findit/matches', { cookies: sellerSession.cookies });
+    assert.equal((await afterOffer.json()).matches.some(m => m.request.id === matchingRequest.id), false, 'existing offers are not suggested again');
+
     const scarce = await runStatement("INSERT INTO products (title, price, seller_id, stock, status) VALUES (?, ?, ?, 1, 'published')", ['Scarce car part', 1000, seller.lastID]);
     const competition = [];
     for (const session of [buyerSession, otherBuyerSession]) {

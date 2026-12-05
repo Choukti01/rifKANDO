@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const { suggestMatch } = require('../services/finditMatchingService');
 const express = require('express');
 const Money = require('../services/moneyService');
 const WalletService = require('../services/walletService');
@@ -117,6 +118,37 @@ const createFindItRoutes = ({
   notificationService,
 }) => {
   const router = express.Router();
+
+  // Private, read-only suggestions. Existing offer creation and atomic checkout
+  // remain authoritative; this endpoint never reserves or changes inventory.
+  router.get('/seller/findit/matches', protect, requireSeller, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const products = await all(db, `SELECT id, seller_id, title, price, price_minor, stock, status, condition, marketplace_section
+        FROM products WHERE seller_id = ? AND status = 'published' AND stock > 0
+        AND (marketplace_section = 'products' OR marketplace_section IS NULL)
+        ORDER BY id DESC LIMIT 100`, [req.user.id]);
+      const candidates = await all(db, `SELECT r.* FROM findit_requests r
+        WHERE r.status = 'active' AND r.buyer_id != ?
+        AND NOT EXISTS (SELECT 1 FROM findit_offers f WHERE f.request_id = r.id AND f.seller_id = ?)
+        ORDER BY r.id DESC LIMIT 200`, [req.user.id, req.user.id]);
+      const matches = [];
+      const seen = new Set();
+      for (const product of products) {
+        const priceMinor = Number(product.price_minor) > 0
+          ? Number(product.price_minor) : Money.toMinor(Number(product.price), { allowZero: true });
+        const request = suggestMatch({ ...product, price_minor: priceMinor }, candidates.filter(r => !seen.has(r.id)));
+        if (!request) continue;
+        seen.add(request.id);
+        matches.push({ request: safeRequest(request), product: { id: product.id, title: product.title, price: Money.fromMinor(priceMinor) } });
+        if (matches.length === 12) break;
+      }
+      return res.json({ success: true, matches });
+    } catch (error) {
+      console.error(JSON.stringify({ level: 'error', event: 'findit_matching_failed', error: error.message }));
+      return res.status(500).json({ error: 'Unable to load suggestions.' });
+    }
+  });
 
   const record = async (req, action, resourceType, resourceId, metadata = {}) => {
     if (!auditService) return;

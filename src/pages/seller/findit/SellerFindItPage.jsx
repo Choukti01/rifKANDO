@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { CheckBadgeIcon, MapPinIcon, MagnifyingGlassIcon, PaperAirplaneIcon, TagIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { createFinditOffer, getFinditRequests, getSellerFinditOffers, withdrawFinditOffer, getMyProducts } from '../../../services/api';
+import { createFinditOffer, getFinditRequests, getSellerFinditOffers, getSellerFinditMatches, withdrawFinditOffer, getMyProducts } from '../../../services/api';
 import { getImageUrl } from '../../../utils/imageUtils';
 
 const defaultOffer = { title: '', description: '', price: '', condition: 'new' };
@@ -18,6 +18,9 @@ const SellerFindItPage = () => {
   const [sending, setSending] = useState(false);
   const [listings, setListings] = useState([]);
   const [productId, setProductId] = useState('');
+  const [matches, setMatches] = useState([]);
+  const [matchesUnavailable, setMatchesUnavailable] = useState(false);
+  const offerLoad = useRef(0);
 
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
   const listingCopy = selectedLanguage.startsWith('ar')
@@ -26,6 +29,11 @@ const SellerFindItPage = () => {
       ? { link: 'Associer une de vos annonces (facultatif)', none: 'Offre indépendante' }
       : { link: 'Link one of your listings (optional)', none: 'Independent offer' };
   const locale = selectedLanguage.startsWith('ar') ? 'ar-MA' : selectedLanguage.startsWith('fr') ? 'fr-MA' : 'en-MA';
+  const matchCopy = selectedLanguage.startsWith('ar')
+    ? { title: 'طلبات قد تناسب منتجاتك', note: 'اقتراحات من الطلبات الحديثة حسب العنوان والميزانية والحالة. راجع التفاصيل والتوصيل قبل إرسال عرض. لا يتم حجز المخزون تلقائياً.', review: 'مراجعة العرض', empty: 'لا توجد اقتراحات حالياً. يمكنك تصفح الطلبات أدناه.', unavailable: 'الاقتراحات غير متاحة مؤقتاً. يمكنك تصفح الطلبات أدناه.' }
+    : selectedLanguage.startsWith('fr')
+      ? { title: 'Des demandes pour vos produits', note: 'Suggestions parmi les demandes récentes selon le titre, le budget et l’état. Vérifiez les détails et la livraison avant d’envoyer une offre. Aucun stock n’est réservé automatiquement.', review: 'Examiner l’offre', empty: 'Aucune suggestion pour le moment. Parcourez les demandes ci-dessous.', unavailable: 'Suggestions temporairement indisponibles. Parcourez les demandes ci-dessous.' }
+      : { title: 'Requests that may fit your listings', note: 'Suggestions from recent requests based on title, budget and condition. Check the details and delivery before sending an offer. Stock is not reserved automatically.', review: 'Review offer', empty: 'No suggestions right now. Browse the requests below.', unavailable: 'Suggestions are temporarily unavailable. Browse the requests below.' };
   const formatMoney = (value) => `${Number(value || 0).toLocaleString(locale)} MAD`;
   const status = (value) => t(`findit.status.${value}`, { defaultValue: value });
   const category = (value) => categoryKeys[value] ? t(`findit.form.categories.${categoryKeys[value]}`) : value;
@@ -35,6 +43,11 @@ const SellerFindItPage = () => {
       const [requestsResponse, offersResponse] = await Promise.all([getFinditRequests({ page: 1, limit: 50 }), getSellerFinditOffers()]);
       setRequests(requestsResponse.data.requests || []);
       setOffers(offersResponse.data.offers || []);
+      try {
+        const result = await getSellerFinditMatches();
+        setMatches(result.data.matches || []);
+        setMatchesUnavailable(false);
+      } catch { setMatches([]); setMatchesUnavailable(true); }
     } catch (error) {
       toast.error(error.response?.data?.error || t('findit.seller.loading'));
     } finally {
@@ -44,6 +57,9 @@ const SellerFindItPage = () => {
 
   useEffect(() => {
     let current = true;
+    getSellerFinditMatches().then(response => {
+      if (current) { setMatches(response.data.matches || []); setMatchesUnavailable(false); }
+    }).catch(() => { if (current) setMatchesUnavailable(true); });
     Promise.all([getFinditRequests({ page: 1, limit: 50 }), getSellerFinditOffers()])
       .then(([requestsResponse, offersResponse]) => {
         if (!current) return;
@@ -52,18 +68,26 @@ const SellerFindItPage = () => {
       })
       .catch((error) => { if (current) toast.error(error.response?.data?.error || t('findit.seller.loading')); })
       .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
+    return () => { current = false; offerLoad.current += 1; };
   }, [t]);
 
   const existingFor = (requestId) => offers.find((offer) => Number(offer.request_id) === Number(requestId));
-  const openOffer = async (request) => {
+  const openOffer = async (request, suggestedId = '') => {
+    const sequence = ++offerLoad.current;
     setSelectedRequest(request);
     setProductId('');
     setForm({ ...defaultOffer, title: request.title });
     setListings([]);
     try {
       const response = await getMyProducts();
-      setListings((response.data.products || []).filter(p => p.status === 'published' && Number(p.stock) > 0 && (!p.marketplace_section || p.marketplace_section === 'products')));
+      if (sequence !== offerLoad.current) return;
+      const available = (response.data.products || []).filter(p => p.status === 'published' && Number(p.stock) > 0 && (!p.marketplace_section || p.marketplace_section === 'products'));
+      setListings(available);
+      const product = available.find(p => String(p.id) === String(suggestedId));
+      if (product) {
+        setProductId(String(product.id));
+        setForm({ title: product.title, description: product.description || '', price: String(product.price), condition: product.condition === 'new' ? 'new' : 'used' });
+      }
     } catch { /* Independent offers remain available if listings cannot be loaded. */ }
   };
   const selectListing = (id) => {
@@ -114,6 +138,16 @@ const SellerFindItPage = () => {
 
       <div className="seller-findit-layout">
         <section>
+          <section className="seller-findit-request" aria-label={matchCopy.title} style={{ marginBottom: '1rem' }}>
+            <h2>{matchCopy.title}</h2><p>{matchCopy.note}</p>
+            {matchesUnavailable ? <p role="status">{matchCopy.unavailable}</p> : matches.length === 0 ? <p>{matchCopy.empty}</p> : matches.map(match => (
+              <article key={match.request.id}>
+                <h3 style={{ overflowWrap: 'anywhere' }}>{match.request.title}</h3>
+                <p style={{ overflowWrap: 'anywhere' }}>{match.product.title} · {formatMoney(match.product.price)} · {match.request.city}</p>
+                <footer><button type="button" onClick={() => openOffer(match.request, match.product.id)}>{matchCopy.review}</button></footer>
+              </article>
+            ))}
+          </section>
           <div className="seller-findit-heading"><div><p>{t('findit.seller.requests')}</p><h2>{t('findit.seller.heading')}</h2></div><span>{t('findit.seller.open', { count: requests.length })}</span></div>
           {loading ? <div className="seller-findit-empty">{t('findit.seller.loading')}</div> : requests.length === 0 ? (
             <div className="seller-findit-empty"><MagnifyingGlassIcon /><h2>{t('findit.seller.emptyTitle')}</h2><p>{t('findit.seller.emptyText')}</p></div>

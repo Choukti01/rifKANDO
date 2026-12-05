@@ -255,6 +255,7 @@ export const uploadFinditMedia = (formData, onUploadProgress) => api.post('/uplo
   onUploadProgress,
 });
 export const getSellerFinditOffers = () => api.get('/seller/findit/offers');
+export const getSellerFinditMatches = () => api.get('/seller/findit/matches');
 export const createFinditOffer = (requestId, offerData) => api.post(`/findit/requests/${requestId}/offers`, offerData);
 export const updateFinditOffer = (id, offerData) => api.put(`/findit/offers/${id}`, offerData);
 export const withdrawFinditOffer = (id) => api.delete(`/findit/offers/${id}`);

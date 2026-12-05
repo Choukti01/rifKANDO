@@ -8,9 +8,8 @@ const e2eBaseUrl = `http://127.0.0.1:${e2ePort}`;
 
 export default defineConfig({
   testDir: './e2e',
-  // These checks deliberately exercise one shared local Vite server. Running
-  // route-level lazy imports concurrently can starve that development server
-  // and produce false negatives unrelated to marketplace behavior.
+  // Keep browser checks serial against one isolated preview server so resource
+  // contention does not obscure route and authentication regressions.
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
@@ -26,11 +25,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    // Use the primary script so VITE_PORT below controls the server port.
-    // The default dev script intentionally reserves an isolated local port.
-    command: 'npm run dev:primary -- --host 127.0.0.1',
+    // Test the production bundle, including lazy-loaded routes, rather than
+    // making assertions compete with on-demand development transforms.
+    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${e2ePort} --strictPort`,
     url: e2eBaseUrl,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: {
       ...process.env,
       CI: '1',

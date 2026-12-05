@@ -21,7 +21,7 @@
     "test:sessions": "node scripts/sessionAuthSmokeTest.js",
     "test:validation": "node scripts/requestValidationSmokeTest.js",
     "test:booking-protocol": "node scripts/bookingProtocolHttpSmokeTest.js",
-    "test:findit": "node scripts/finditHttpSmokeTest.js",
+    "test:findit": "node scripts/finditMatchingTest.js && node scripts/finditHttpSmokeTest.js",
     "test:cod-fulfillment": "node scripts/codFulfillmentSmokeTest.js",
     "test:digital-delivery": "node scripts/digitalDeliveryHttpSmokeTest.js",
     "test:financial": "node scripts/financialSmokeTest.js",
@@ -63,7 +63,8 @@
   },
   "overrides": {
     "brace-expansion": "5.0.12",
-    "axios": "1.20.0"
+    "axios": "1.20.0",
+    "tar": "8.1.2"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",
