@@ -74,6 +74,7 @@ async function run() {
   const server = await startServer();
   const port = server.address().port;
   try {
+    assert.equal((await request(port, '/ready')).status, 200, 'readiness can query marketplace tables');
     const buyerSession = await login(port, 'buyer@example.test', password);
     const otherBuyerSession = await login(port, 'other-buyer@example.test', password);
     const sellerSession = await login(port, 'seller@example.test', password);

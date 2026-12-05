@@ -401,7 +401,8 @@ app.get('/test', (req, res) => {
 
 
 const checkDatabaseHealth = () => new Promise((resolve, reject) => {
-  db.get('SELECT 1 AS ready', (error) => {
+  // Check relation resolution and read privileges without scanning data.
+  db.get('SELECT 1 FROM users, products, courses, services, findit_requests LIMIT 0', (error) => {
     if (error) reject(error);
     else resolve();
   });

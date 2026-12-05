@@ -97,8 +97,18 @@ async function main() {
     return row.id;
   });
   assert.strictEqual(transactionResult, 7);
-  assert.ok(pool.calls.some((call) => call.sql === 'BEGIN ISOLATION LEVEL SERIALIZABLE'));
-  assert.ok(pool.calls.some((call) => call.sql === 'COMMIT'));
+  assert.deepStrictEqual(pool.calls.map(call => call.sql), [
+    'BEGIN; SET LOCAL search_path TO public, pg_temp',
+    'INSERT INTO orders (order_number) VALUES ($1) RETURNING id',
+    'COMMIT', 'RELEASE',
+    'BEGIN; SET LOCAL search_path TO public, pg_temp',
+    'SELECT * FROM orders WHERE id = $1',
+    'COMMIT', 'RELEASE',
+    'BEGIN ISOLATION LEVEL SERIALIZABLE; SET LOCAL search_path TO public, pg_temp',
+    'INSERT INTO orders (order_number) VALUES ($1) RETURNING id',
+    'SELECT * FROM orders WHERE id = $1',
+    'COMMIT', 'RELEASE',
+  ]);
 
   await new Promise((resolve, reject) => {
     database.close((error) => (error ? reject(error) : resolve()));

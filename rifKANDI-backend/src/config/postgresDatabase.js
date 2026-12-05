@@ -255,7 +255,7 @@ async function validatePostgresSchema(pool) {
 
   const [migrations, appliedResult, tablesResult] = await Promise.all([
     loadPostgresMigrations(),
-    pool.query('SELECT version, name, checksum, applied_at FROM schema_migrations ORDER BY version ASC'),
+    pool.query('SELECT version, name, checksum, applied_at FROM public.schema_migrations ORDER BY version ASC'),
     pool.query(`
       SELECT table_name
       FROM information_schema.tables
@@ -275,8 +275,29 @@ function canRetryTransaction(error) {
   return ['40001', '40P01'].includes(error?.code);
 }
 
+// The runtime SQL targets the same public schema as the migration runner.
+// Pin it for each transaction, not each client: a transaction-mode pooler
+// can assign a different server connection after COMMIT or ROLLBACK.
+const RUNTIME_SCHEMA = 'SET LOCAL search_path TO public, pg_temp';
+
+async function queryInRuntimeSchema(pool, sql, parameters) {
+  const client = await pool.connect();
+  let rollbackError;
+  try {
+    await client.query('BEGIN; ' + RUNTIME_SCHEMA);
+    const result = await client.query(sql, parameters);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(failure => { rollbackError = failure; });
+    throw error;
+  } finally {
+    client.release(rollbackError);
+  }
+}
+
 function createPostgresDatabase({ pool = createPostgresPool(), verifySchema = validatePostgresSchema } = {}) {
-  const promiseApi = createPromiseQueryApi((sql, parameters) => pool.query(sql, parameters));
+  const promiseApi = createPromiseQueryApi((sql, parameters) => queryInRuntimeSchema(pool, sql, parameters));
   let closePromise;
 
   const database = {
@@ -342,18 +363,19 @@ function createPostgresDatabase({ pool = createPostgresPool(), verifySchema = va
       let attempt = 0;
       while (attempt <= retries) {
         const client = await pool.connect();
+        let rollbackError;
         try {
-          await client.query(`BEGIN ISOLATION LEVEL ${isolationLevel}`);
+          await client.query(`BEGIN ISOLATION LEVEL ${isolationLevel}; ${RUNTIME_SCHEMA}`);
           const transaction = createPromiseQueryApi((sql, parameters) => client.query(sql, parameters));
           const result = await work(transaction);
           await client.query('COMMIT');
           return result;
         } catch (error) {
-          await client.query('ROLLBACK').catch(() => undefined);
+          await client.query('ROLLBACK').catch(failure => { rollbackError = failure; });
           if (!canRetryTransaction(error) || attempt === retries) throw error;
           attempt += 1;
         } finally {
-          client.release();
+          client.release(rollbackError);
         }
       }
 
