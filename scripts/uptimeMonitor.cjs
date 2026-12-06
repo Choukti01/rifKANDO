@@ -2,15 +2,17 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { setTimeout: wait } = require('node:timers/promises');
+const { checkPublicCatalogs } = require('../rifKANDI-backend/scripts/publicCatalogChecks.cjs');
 
 const site = 'https://www.rifkando.com';
 const api = 'https://api.rifkando.com';
 const checks = {
   api: [api + '/health', 'Check Railway service logs and API routing.'],
   storefront: [site + '/', 'Check Cloudflare Worker deployment and security events for runner blocks.'],
-  catalog: [api + '/api/products?limit=1', 'Check Railway catalog errors and Neon compute, usage and connections.'],
+  catalog: [null, 'Check the affected marketplace APIs in Railway logs and check Neon availability and connections.'],
 };
 async function probe(kind, request = fetch) {
+  if (kind === 'catalog') return checkPublicCatalogs({ apiOrigin: api, browserOrigin: site, request });
   const json = kind !== 'storefront';
   const r = await request(checks[kind][0], { headers: { Accept: json ? 'application/json' : 'text/html', ...(json && { Origin: site }) }, signal: AbortSignal.timeout(12000) });
   assert.equal(r.status, 200, 'HTTP ' + r.status);
@@ -21,15 +23,13 @@ async function probe(kind, request = fetch) {
   }
   assert.equal(r.headers.get('access-control-allow-origin'), site, 'Unexpected CORS origin');
   const data = await r.json();
-  if (kind === 'api') assert.equal(data.status, 'ok', 'Unexpected API health');
-  else assert.ok(Array.isArray(data.products) && data.products.length <= 1 &&
-    data.products.every(p => p && Number(p.id) > 0 && typeof p.title === 'string' && p.title.trim()), 'Invalid catalog list');
+  assert.equal(data.status, 'ok', 'Unexpected API health');
 }
 
 async function sample(check, pause = () => wait(10000)) {
   for (let i = 0; i < 2; i++) {
     try { await check(); return null; }
-    catch (e) { if (i) return e.message.slice(0,180); await pause(); }
+    catch (e) { if (i) return e.message.slice(0,500); await pause(); }
   }
 }
 
@@ -63,11 +63,15 @@ function reconcile(kind, failure, drill = false) {
 async function main() {
   const mode = process.env.MODE;
   if (mode === 'drill') {
-    const reply = body => new Response(JSON.stringify(body), {headers:{'access-control-allow-origin':site}});
-    const bad = () => probe('catalog', async () => reply({error:'simulated'}));
-    const good = () => probe('catalog', async () => reply({products:[]}));
+    const mock = fail => async url => {
+      const key = new URL(url).pathname.split('/').at(-1);
+      const body = fail && key === 'services' ? { success: true, services: null } : { success: true, [key]: [] };
+      return Response.json(body, { headers: { 'access-control-allow-origin': site } });
+    };
+    const bad = () => probe('catalog', mock(true));
+    const good = () => probe('catalog', mock(false));
     const failure = await sample(bad, async () => {});
-    assert.ok(failure);
+    assert.equal(failure, 'Services: Invalid services response');
     assert.equal(reconcile('catalog',failure,true),'opened');
     const repo = process.env.GITHUB_REPOSITORY;
     const title = '[TEST ONLY ' + process.env.GITHUB_RUN_ID + '] [uptime] catalog';

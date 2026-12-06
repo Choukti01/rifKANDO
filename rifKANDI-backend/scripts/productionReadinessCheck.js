@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { checkPublicCatalogs } = require('./publicCatalogChecks.cjs');
 
 const apiOrigin = String(process.env.API_BASE_URL || 'https://api.rifkando.com').replace(/\/$/, '');
 const storefrontOrigin = String(process.env.STOREFRONT_URL || 'https://www.rifkando.com').replace(/\/$/, '');
@@ -18,6 +19,7 @@ const expectOk = async (label, url, options) => {
 const run = async () => {
   const storefront = await expectOk('Storefront', `${storefrontOrigin}/`);
   assert.match(storefront.headers.get('content-type') || '', /text\/html/i, 'Storefront must return HTML.');
+  assert.match(await storefront.text(), /<[^>]+\bid=["']root["']/i, 'Storefront app shell is missing.');
 
   const corsHeaders = { Origin: browserOrigin };
   const health = await expectOk('API liveness', `${apiOrigin}/health`, { headers: corsHeaders });
@@ -31,12 +33,13 @@ const run = async () => {
   const storageBody = await storage.json();
   assert.equal(storageBody.status, 'ready', 'Storage readiness payload is invalid.');
   assert.equal(storageBody.resource, 'storage', 'Storage readiness resource is invalid.');
+  const catalogs = await checkPublicCatalogs({ apiOrigin, browserOrigin });
 
   console.log(JSON.stringify({
     status: 'ready',
     storefront: storefrontOrigin,
     api: apiOrigin,
-    checks: ['storefront', 'api', 'database', 'storage', 'cors'],
+    checks: ['storefront', 'api', 'database', 'storage', 'cors', ...catalogs],
   }));
 };
 

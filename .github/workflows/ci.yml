@@ -120,6 +120,7 @@ jobs:
         with:
           node-version: 24.16.0
       - run: npm run test:repository-hygiene
+      - run: node --test scripts/publicCatalogChecks.test.cjs
       - run: npm audit --audit-level=high
       - run: npm audit --audit-level=high
         working-directory: rifKANDI-backend

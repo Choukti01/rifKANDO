@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Storefront, API, database and storage
+    name: Storefront, catalogs, API, database and storage
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

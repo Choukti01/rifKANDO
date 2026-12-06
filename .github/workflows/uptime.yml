@@ -16,6 +16,7 @@ on:
     paths:
       - '.github/workflows/uptime.yml'
       - 'scripts/uptimeMonitor.cjs'
+      - 'rifKANDI-backend/scripts/publicCatalogChecks.cjs'
 
 permissions:
   contents: read
