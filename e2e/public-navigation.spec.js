@@ -93,6 +93,27 @@ test('unauthenticated visitors cannot enter checkout', async ({ page }) => {
   await expect(page.locator('.auth-page')).toBeVisible();
 });
 
+test('a seller can resume and preview both listing types on a narrow Arabic screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route('**/api/auth/session', route => route.fulfill({ json: {
+    authenticated: true, csrfToken: 'browser-test-only', user: { id: 7, name: 'Demo seller', role: 'seller', sellerType: 'product' },
+  } }));
+  await page.addInitScript(() => localStorage.setItem('rifkando_language', 'ar'));
+  for (const section of ['products', 'food-market']) {
+    const title = section === 'products' ? 'وعاء من خشب الزيتون' : 'زيت زيتون محلي';
+    await visit(page, `/seller/dashboard/${section}/add`);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.locator('form [name="title"]').fill(title);
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(key =>
+      key.startsWith('rifkando:listing-draft:') && localStorage.getItem(key)?.includes(document.querySelector('form [name="title"]').value)))).toBe(true);
+    await page.reload();
+    await expect(page.locator('form [name="title"]')).toHaveValue(title);
+    await page.getByText('معاينة الإعلان للمشترين', { exact: true }).click();
+    await expect(page.locator('.listing-launch__preview').getByRole('heading', { name: title })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
 test.describe('mobile public navigation', () => {
   test('opens the menu and reaches a marketplace section without horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

@@ -134,6 +134,36 @@ const run = async () => {
     });
     assert.equal(productVideo.status, 200, 'products must accept uploaded MP4 video references after a photo cover');
     const productVideoBody = await productVideo.json();
+    const published = await request(port, `/api/products/${productVideoBody.product.id}`);
+    assert.equal(published.status, 200, 'published product is visible to buyers');
+    const publishedBody = (await published.json()).product;
+    assert.deepEqual(publishedBody.media.map(item => item.media_type), ['image', 'video'], 'cover and video are saved in order');
+    await runStatement(`CREATE TRIGGER fail_test_listing_media BEFORE INSERT ON product_media
+      WHEN NEW.media_url = '/uploads/media/rollback-test.jpg'
+      BEGIN SELECT RAISE(ABORT, 'simulated listing media write failure'); END`);
+    const incompletePublish = await request(port, '/api/products', {
+      method: 'POST', cookies: seller.cookies, csrfToken: seller.csrfToken,
+      body: {
+        title: 'Rollback test listing', description: 'A listing that must not survive a failed media write.',
+        price: 100, category: 'Home', stock: 1, condition: 'new', origin_city: 'Nador',
+        media: [{ url: '/uploads/media/rollback-test.jpg', type: 'image' }],
+      },
+    });
+    assert.equal(incompletePublish.status, 500);
+    const sellerListings = await request(port, '/api/my-products', { cookies: seller.cookies });
+    assert.ok(!(await sellerListings.json()).products.some(item => item.title === 'Rollback test listing'), 'failed media write rolls back the listing');
+    const foodListing = await request(port, '/api/products', {
+      method: 'POST', cookies: seller.cookies, csrfToken: seller.csrfToken,
+      body: {
+        title: 'Food Market test listing', description: 'Fresh seasonal tomatoes from a local farm.',
+        price: 15, category: 'produce', stock: 4, condition: 'new', origin_city: 'Nador',
+        marketplace_section: 'mida', food_channel: 'market', food_unit: 'kg', food_origin: 'Local farm', food_storage: 'fresh',
+        media: [{ url: '/uploads/media/product-photo.jpg', type: 'image' }],
+      },
+    });
+    assert.equal(foodListing.status, 200, 'Food Market uses the same publishing transaction');
+    const foodId = (await foodListing.json()).product.id;
+    assert.equal((await request(port, `/api/products/${foodId}`)).status, 200, 'Food Market listings have a shareable public detail route');
     await assertValidationError(await request(port, `/api/products/${productVideoBody.product.id}`, {
       method: 'PUT', cookies: seller.cookies, csrfToken: seller.csrfToken,
       body: { condition: 'used_as_new' },

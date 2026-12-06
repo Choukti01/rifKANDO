@@ -8,7 +8,7 @@ const {
   parseFilters,
   notifyMatchingProductSearches,
 } = require('../services/savedProductSearchService');
-const { all, get, run } = require('../services/bookingProtocolService');
+const { all, get, run, withTransaction } = require('../services/bookingProtocolService');
 
 /**
  * Active product domain routes.
@@ -386,77 +386,56 @@ const createProductRoutes = ({
     );
   });
 
-  router.post('/products', protect, requireSeller, validateProductCreate, (req, res) => {
+  router.post('/products', protect, requireSeller, validateProductCreate, async (req, res, next) => {
     const { title, description, price, old_price: oldPrice, category, stock, media, condition, origin_city: originCity, preparation_days: preparationDays, marketplace_section: marketplaceSection = 'products', food_channel: foodChannel = null, food_unit: foodUnit = null, food_origin: foodOrigin = '', food_storage: foodStorage = null, ingredients = '', allergen_notes: allergenNotes = '', pickup_available: pickupAvailable = false } = req.body;
     if (!originCity) return sendListingQualityError(res, 'origin_city', 'Dispatch city is required so buyers know where the parcel starts.');
     const listingMediaError = listingMediaQualityError(media, condition || 'new');
     if (listingMediaError) return sendListingQualityError(res, 'media', listingMediaError);
-    const priceMinor = Money.toMinor(price);
-    const oldPriceMinor = oldPrice === undefined ? null : Money.toMinor(oldPrice);
-
-    db.run(
-      `INSERT INTO products
-       (title, description, price, old_price, price_minor, old_price_minor, delivery_fee, delivery_fee_minor, category, stock, seller_id, condition, origin_city, preparation_days, estimated_delivery_days, marketplace_section, food_channel, food_unit, food_origin, food_storage, ingredients, allergen_notes, pickup_available)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
+    try {
+      const priceMinor = Money.toMinor(price);
+      const oldPriceMinor = oldPrice === undefined ? null : Money.toMinor(oldPrice);
+      const productId = await withTransaction(db, async transaction => {
+        const inserted = await run(transaction, `
+          INSERT INTO products
+            (title, description, price, old_price, price_minor, old_price_minor, delivery_fee, delivery_fee_minor,
+             category, stock, seller_id, condition, origin_city, preparation_days, estimated_delivery_days,
+             marketplace_section, food_channel, food_unit, food_origin, food_storage, ingredients, allergen_notes, pickup_available)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          title, description, Money.fromMinor(priceMinor),
+          oldPriceMinor === null ? null : Money.fromMinor(oldPriceMinor), priceMinor, oldPriceMinor,
+          0, 0, category, stock, req.user.id, condition || 'new',
+          // This legacy estimate remains populated for schema compatibility.
+          // COD Operations sets the actual buyer deadline per order.
+          originCity || '', preparationDays ?? 1, 3,
+          marketplaceSection, foodChannel, foodUnit, foodOrigin, foodStorage, ingredients, allergenNotes, pickupAvailable ? 1 : 0,
+        ]);
+        for (const [index, item] of media.entries()) {
+          await run(transaction,
+            'INSERT INTO product_media (product_id, media_type, media_url, display_order, is_primary) VALUES (?, ?, ?, ?, ?)',
+            [inserted.lastID, item.type, item.url, index, index === 0 ? 1 : 0]);
+        }
+        return inserted.lastID;
+      });
+      const createdProduct = {
+        id: productId,
+        seller_id: req.user.id,
         title,
         description,
-        Money.fromMinor(priceMinor),
-        oldPriceMinor === null ? null : Money.fromMinor(oldPriceMinor),
-        priceMinor,
-        oldPriceMinor,
-        0,
-        0,
         category,
-        stock,
-        req.user.id,
-        condition || 'new',
-        // This legacy listing column remains populated for schema compatibility.
-        // The real buyer deadline now belongs only to COD Operations per order.
-        originCity || '', preparationDays ?? 1, 3,
-        marketplaceSection, foodChannel, foodUnit, foodOrigin, foodStorage, ingredients, allergenNotes, pickupAvailable ? 1 : 0,
-      ],
-      function onProductCreated(error) {
-        if (error) return res.status(400).json({ error: error.message });
-        const productId = this.lastID;
-        const createdProduct = {
-          id: productId,
-          seller_id: req.user.id,
-          title,
-          description,
-          category,
-          condition: condition || 'new',
-          origin_city: originCity,
-          price_minor: priceMinor,
-          marketplace_section: marketplaceSection,
-          rating: 0,
-        };
-        const respond = () => {
-          // Discovery alerts must never delay or fail a seller's publication.
-          void notifyMatchingProductSearches({ db, NotificationService, product: createdProduct })
-            .catch((notifyError) => console.error('Saved search notification error:', notifyError.message));
-          return res.json({ success: true, product: { id: productId, ...req.body } });
-        };
-        if (!media || !media.length) {
-          return respond();
-        }
-
-        let inserted = 0;
-        media.forEach((item, index) => {
-          db.run(
-            'INSERT INTO product_media (product_id, media_type, media_url, display_order, is_primary) VALUES (?, ?, ?, ?, ?)',
-            [productId, item.type, item.url, index, index === 0 ? 1 : 0],
-            (mediaError) => {
-              if (mediaError) console.error('Media insert error:', mediaError);
-              inserted += 1;
-              if (inserted === media.length) {
-                respond();
-              }
-            },
-          );
-        });
-      },
-    );
+        condition: condition || 'new',
+        origin_city: originCity,
+        price_minor: priceMinor,
+        marketplace_section: marketplaceSection,
+        rating: 0,
+      };
+      // Notify saved-search subscribers only after the listing and media commit.
+      void notifyMatchingProductSearches({ db, NotificationService, product: createdProduct })
+        .catch((notifyError) => console.error('Saved search notification error:', notifyError.message));
+      return res.json({ success: true, product: { ...req.body, id: productId } });
+    } catch (error) {
+      return next(error);
+    }
   });
 
   router.put('/products/:id', protect, requireSeller, validateIdParams('id'), validateProductUpdate, (req, res) => {

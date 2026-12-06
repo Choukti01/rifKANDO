@@ -37,6 +37,7 @@ const MediaUploader = ({
   existingMedia = EMPTY_MEDIA,
   maxFiles = 10,
   allowedTypes = ['image'],
+  onUploadStateChange,
 }) => {
   const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
@@ -66,6 +67,7 @@ const MediaUploader = ({
     }
 
     setUploading(true);
+    onUploadStateChange?.(true);
     setUploadProgress(0);
     let nextMedia = [...mediaList];
     let uploadedCount = 0;
@@ -104,17 +106,19 @@ const MediaUploader = ({
     }
     if (uploadedCount) toast.success(t('mediaUploader.uploaded', { count: uploadedCount }));
     setUploading(false);
+    onUploadStateChange?.(false);
     setUploadProgress(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const removeMedia = (index) => {
+    if (uploading) return;
     const newList = mediaList.filter((_, i) => i !== index);
     onMediaUploaded(newList);
   };
 
   const moveMedia = (index, destination) => {
-    if (destination < 0 || destination >= mediaList.length || destination === index) return;
+    if (uploading || destination < 0 || destination >= mediaList.length || destination === index) return;
     const newList = [...mediaList];
     const [selectedMedia] = newList.splice(index, 1);
     newList.splice(destination, 0, selectedMedia);
@@ -135,19 +139,19 @@ const MediaUploader = ({
             )}
             {media.type === 'video' && <span className="video-indicator"><PlayIcon aria-hidden="true" /></span>}
             {idx === 0 && <span className="cover-indicator"><StarIcon aria-hidden="true" /> {t('mediaUploader.cover')}</span>}
-            <button type="button" className="remove-media" onClick={() => removeMedia(idx)} aria-label={t('mediaUploader.remove', { count: idx + 1 })}>
+            <button type="button" className="remove-media" disabled={uploading} onClick={() => removeMedia(idx)} aria-label={t('mediaUploader.remove', { count: idx + 1 })}>
               <XMarkIcon className="w-4 h-4" />
             </button>
             <div className="media-order-controls" aria-label={t('mediaUploader.controls', { count: idx + 1 })}>
               {idx > 0 && (
-                <button type="button" onClick={() => makeCover(idx)} aria-label={t('mediaUploader.makeCover', { count: idx + 1 })} title={t('mediaUploader.cover')}>
+                <button type="button" disabled={uploading} onClick={() => makeCover(idx)} aria-label={t('mediaUploader.makeCover', { count: idx + 1 })} title={t('mediaUploader.cover')}>
                   <StarIcon aria-hidden="true" />
                 </button>
               )}
-              <button type="button" onClick={() => moveMedia(idx, idx - 1)} disabled={idx === 0} aria-label={t('mediaUploader.moveEarlier', { count: idx + 1 })} title={t('mediaUploader.moveEarlier', { count: idx + 1 })}>
+              <button type="button" onClick={() => moveMedia(idx, idx - 1)} disabled={uploading || idx === 0} aria-label={t('mediaUploader.moveEarlier', { count: idx + 1 })} title={t('mediaUploader.moveEarlier', { count: idx + 1 })}>
                 <ArrowLeftIcon aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => moveMedia(idx, idx + 1)} disabled={idx === mediaList.length - 1} aria-label={t('mediaUploader.moveLater', { count: idx + 1 })} title={t('mediaUploader.moveLater', { count: idx + 1 })}>
+              <button type="button" onClick={() => moveMedia(idx, idx + 1)} disabled={uploading || idx === mediaList.length - 1} aria-label={t('mediaUploader.moveLater', { count: idx + 1 })} title={t('mediaUploader.moveLater', { count: idx + 1 })}>
                 <ArrowRightIcon aria-hidden="true" />
               </button>
             </div>

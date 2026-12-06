@@ -6,48 +6,49 @@ import MediaUploader from '../../../components/MediaUploader';
 import ListingQualityChecklist from '../../../components/common/ListingQualityChecklist';
 import { getListingQuality } from '../../../utils/productListingQuality';
 import { useTranslation } from 'react-i18next';
+import useAuth from '../../../hooks/useAuth';
+import useListingComposer from '../../../hooks/useListingComposer';
+import { ListingDraftGuide, ListingPreview, ListingPublished } from '../../../components/common/ListingLaunch';
 
-const AddProduct = () => {
+const defaults = { title: '', description: '', price: '', old_price: '', category: 'electronics', stock: '', condition: 'new', origin_city: '', preparation_days: '1' };
+const AddProductForm = ({ userId }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
-  const [media, setMedia] = useState([]);
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    price: '',
-    old_price: '',
-    category: 'electronics',
-    stock: '',
-    condition: 'new',
-    origin_city: '',
-    preparation_days: '1',
-  });
+  const [errorMessage, setErrorMessage] = useState('');
+  const { form: formData, setForm: setFormData, media, setMedia, published, complete, draftState, uploading, setUploading, submitting } =
+    useListingComposer(userId, 'product', defaults);
+  const quality = getListingQuality(formData, media);
+  const showError = (message) => { setErrorMessage(message); toast.error(message); };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(current => ({ ...current, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current || uploading) return;
+    setErrorMessage('');
     const title = formData.title.trim();
     const description = formData.description.trim();
     const price = Number(formData.price);
     const stock = Number(formData.stock);
     const oldPrice = formData.old_price === '' ? undefined : Number(formData.old_price);
 
-    if (title.length < 2) return toast.error(t('productForm.validation.title'));
-    if (description.length < 10) return toast.error(t('productForm.validation.description'));
-    if (!Number.isFinite(price) || price <= 0) return toast.error(t('productForm.validation.price'));
-    if (!Number.isInteger(stock) || stock < 0) return toast.error(t('productForm.validation.stock'));
+    if (title.length < 2) return showError(t('productForm.validation.title'));
+    if (description.length < 10) return showError(t('productForm.validation.description'));
+    if (!Number.isFinite(price) || price <= 0) return showError(t('productForm.validation.price'));
+    if (formData.stock === '' || !Number.isInteger(stock) || stock < 0) return showError(t('productForm.validation.stock'));
     if (oldPrice !== undefined && (!Number.isFinite(oldPrice) || oldPrice < price)) {
-      return toast.error(t('productForm.validation.originalPrice'));
+      return showError(t('productForm.validation.originalPrice'));
     }
     const listingQuality = getListingQuality({ ...formData, title, description }, media);
-    if (!listingQuality.checks.city) return toast.error(t('productForm.validation.city'));
-    if (!listingQuality.checks.cover) return toast.error(t('productForm.validation.cover'));
-    if (!listingQuality.checks.photos) return toast.error(t('productForm.validation.photos', { count: listingQuality.requiredImages }));
+    if (!listingQuality.checks.city) return showError(t('productForm.validation.city'));
+    if (!listingQuality.checks.cover) return showError(t('productForm.validation.cover'));
+    if (!listingQuality.checks.photos) return showError(t('productForm.validation.photos', { count: listingQuality.requiredImages }));
 
+    submitting.current = true;
     setLoading(true);
     try {
       const productData = {
@@ -65,15 +66,16 @@ const AddProduct = () => {
       const response = await api.post('/products', productData);
       if (response.data.success) {
         toast.success(t('productForm.created'));
-        navigate('/seller/dashboard/products');
-      }
+        complete({ id: response.data.product?.id, title });
+      } else showError(t('productForm.createFailed'));
     } catch (error) {
       console.error('Error creating product:', error);
       const fieldError = error.response?.data?.fields?.[0];
-      toast.error(fieldError
+      showError(fieldError
         ? `${fieldError.field}: ${fieldError.message}`
         : (error.response?.data?.error || t('productForm.createFailed')));
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -82,33 +84,39 @@ const AddProduct = () => {
   const hasValidPrice = Number.isFinite(productPrice) && productPrice > 0;
   const platformCommission = hasValidPrice ? productPrice * 0.05 : 0;
   const sellerNet = hasValidPrice ? productPrice - platformCommission : 0;
+  if (published) return <ListingPublished product={published} managePath="/seller/dashboard/products" />;
 
   return (
     <div className="add-product">
       <h2>{t('productForm.addTitle')}</h2>
+      <ListingDraftGuide draftState={draftState} detailsReady={quality.checks.details && quality.checks.city && hasValidPrice && formData.stock !== '' && Number.isInteger(Number(formData.stock)) && Number(formData.stock) >= 0} photosReady={quality.checks.cover && quality.checks.photos} />
       <form onSubmit={handleSubmit} className="product-form">
         <div className="form-group">
-          <label>{t('productForm.title')} *</label>
+          <label htmlFor="new-product-title">{t('productForm.title')} *</label>
           <input
             type="text"
+            id="new-product-title"
             name="title"
             value={formData.title}
             onChange={handleChange}
             className="form-input"
             minLength="2"
+            maxLength="160"
             required
           />
         </div>
 
         <div className="form-group">
-          <label>{t('productForm.description')} *</label>
+          <label htmlFor="new-product-description">{t('productForm.description')} *</label>
           <textarea
             name="description"
+            id="new-product-description"
             value={formData.description}
             onChange={handleChange}
             className="form-input"
             rows="4"
             minLength="10"
+            maxLength="5000"
             required
           />
           <small className="form-hint">{t('productForm.descriptionHelp')}</small>
@@ -116,10 +124,11 @@ const AddProduct = () => {
 
         <div className="form-row">
           <div className="form-group">
-            <label>{t('productForm.price')} *</label>
+            <label htmlFor="new-product-price">{t('productForm.price')} *</label>
             <input
               type="number"
               name="price"
+              id="new-product-price"
               min="0.01"
               step="0.01"
               value={formData.price}
@@ -129,10 +138,11 @@ const AddProduct = () => {
             />
           </div>
           <div className="form-group">
-            <label>{t('productForm.originalPrice')}</label>
+            <label htmlFor="new-product-original-price">{t('productForm.originalPrice')}</label>
             <input
               type="number"
               name="old_price"
+              id="new-product-original-price"
               min="0.01"
               step="0.01"
               value={formData.old_price}
@@ -160,9 +170,10 @@ const AddProduct = () => {
 
         <div className="form-row">
           <div className="form-group">
-            <label>{t('productForm.category')} *</label>
+            <label htmlFor="new-product-category">{t('productForm.category')} *</label>
             <select
               name="category"
+              id="new-product-category"
               value={formData.category}
               onChange={handleChange}
               className="form-input"
@@ -172,11 +183,13 @@ const AddProduct = () => {
             </select>
           </div>
           <div className="form-group">
-            <label>{t('productForm.stock')} *</label>
+            <label htmlFor="new-product-stock">{t('productForm.stock')} *</label>
             <input
               type="number"
               name="stock"
+              id="new-product-stock"
               min="0"
+              max="1000000"
               step="1"
               value={formData.stock}
               onChange={handleChange}
@@ -188,9 +201,10 @@ const AddProduct = () => {
 
         {/* NEW: Condition selector */}
         <div className="form-group">
-          <label>{t('productForm.condition')} *</label>
+          <label htmlFor="new-product-condition">{t('productForm.condition')} *</label>
           <select
             name="condition"
+            id="new-product-condition"
             value={formData.condition}
             onChange={handleChange}
             className="form-input"
@@ -205,19 +219,22 @@ const AddProduct = () => {
 
         <div className="form-group">
           <label>{t('productForm.media')}</label>
-          <MediaUploader onMediaUploaded={setMedia} existingMedia={media} maxFiles={10} allowedTypes={['image', 'video']} />
+          <MediaUploader onMediaUploaded={setMedia} onUploadStateChange={setUploading} existingMedia={media} maxFiles={10} allowedTypes={['image', 'video']} />
         </div>
 
         <ListingQualityChecklist formData={formData} media={media} />
+        <ListingPreview form={formData} media={media} uploading={uploading} facts={[t(`productForm.conditionOptions.${formData.condition}`)]} />
+        {errorMessage && <p className="listing-launch" role="alert">{errorMessage}</p>}
 
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <button type="submit" className="btn btn-primary" disabled={loading || uploading}>
             {loading ? t('productForm.publishing') : t('productForm.publish')}
           </button>
           <button
             type="button"
             onClick={() => navigate('/seller/dashboard/products')}
             className="btn btn-outline"
+            disabled={loading || uploading}
           >
             {t('productForm.cancel')}
           </button>
@@ -297,6 +314,11 @@ const AddProduct = () => {
       `}</style>
     </div>
   );
+};
+
+const AddProduct = () => {
+  const { user } = useAuth();
+  return <AddProductForm key={user?.id} userId={user?.id} />;
 };
 
 export default AddProduct;
