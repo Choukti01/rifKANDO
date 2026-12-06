@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { PaperAirplaneIcon, TruckIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { PaperAirplaneIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import FindItRequestForm from '../../components/findit/FindItRequestForm';
 import { acceptFinditOffer, cancelFinditRequest, getMyFinditRequests } from '../../services/api';
 import useAuth from '../../hooks/useAuth';
+import CodPriceSummary from '../../components/common/CodPriceSummary';
 
 const emptyAddress = (user) => ({ fullName: user?.name || '', email: user?.email || '', phone: user?.phone || '', address: '', city: user?.city || '', postalCode: '' });
 const categoryKeys = { 'Auto & Parts': 'auto', 'Phones & Electronics': 'electronics', 'Home & Appliances': 'home', 'Tools & Equipment': 'tools', 'Fashion & Accessories': 'fashion', Other: 'other' };
@@ -128,10 +129,9 @@ const FindItDashboardPage = () => {
                     </header>
                     <p className="findit-request-description">{request.description}</p>
                     <div className="findit-offer-heading"><strong>{t('findit.buyer.solution', { count: offers.length })}</strong><span>{t('findit.public.openUntilClosed')}</span></div>
-                    {offers.length === 0 ? <div className="findit-no-offers">{t('findit.buyer.noSolutions')}</div> : (
+                    {offers.length === 0 ? <div className="findit-no-offers">{t('codPricing.awaitingOffers')}</div> : (
                       <div className="findit-buyer-offers">
                         {offers.map((offer) => {
-                          const total = Number(offer.price);
                           return (
                             <article className="findit-buyer-offer" key={offer.id}>
                               <div className="findit-offer-title"><div><span>{offer.seller.name}</span><h4>{offer.title}</h4></div><span className={`findit-offer-state ${offer.status}`}>{labelStatus(offer.status)}</span></div>
@@ -139,11 +139,11 @@ const FindItDashboardPage = () => {
                               {offer.product_id && <Link to={`/product/${offer.product_id}`}>{i18n.resolvedLanguage?.startsWith('ar') ? 'عرض إعلان المنتج' : i18n.resolvedLanguage?.startsWith('fr') ? 'Voir l’annonce du produit' : 'View product listing'}</Link>}
                               <dl>
                                 <div><dt>{t('findit.buyer.item')}</dt><dd>{formatMoney(offer.price)}</dd></div>
-                                <div><dt>{t('findit.buyer.delivery')}</dt><dd>{t('products.deliveryQuotedAfterOrder')}</dd></div>
-                                <div><dt>{t('findit.buyer.arrival')}</dt><dd>Confirmed by rifKANDO COD Operations after acceptance</dd></div>
+                                <div><dt>{t('codPricing.deliveryFee')}</dt><dd>{t('codPricing.pending')}</dd></div>
+                                <div><dt>{t('findit.buyer.arrival')}</dt><dd>{t('codPricing.arrivalBeforePickup')}</dd></div>
                                 <div><dt>{t('findit.buyer.condition')}</dt><dd>{labelCondition(offer.condition)}</dd></div>
                               </dl>
-                              <footer><strong>{t('findit.buyer.totalCod', { amount: formatMoney(total) })}</strong>{request.status === 'active' && offer.status === 'active' && <button onClick={() => chooseOffer(request, offer)}>{t('findit.buyer.choose')}</button>}</footer>
+                              <footer><span>{t('codPricing.noAdvance')}</span>{request.status === 'active' && offer.status === 'active' && <button onClick={() => chooseOffer(request, offer)}>{t('findit.buyer.choose')}</button>}</footer>
                             </article>
                           );
                         })}
@@ -162,12 +162,11 @@ const FindItDashboardPage = () => {
           <form className="findit-checkout-card" onSubmit={accept}>
             <button className="findit-close-checkout" type="button" onClick={() => setSelectedOffer(null)} aria-label={t('common.closeMenu')}><XCircleIcon /></button>
             <p>{t('findit.buyer.checkoutEyebrow')}</p><h2>{selectedOffer.offer.title}</h2>
-            <div className="findit-checkout-total"><span>{t('findit.buyer.checkoutTotal')}</span><strong>{t('products.itemPlusDelivery', { item: formatMoney(Number(selectedOffer.offer.price)) })}</strong></div>
+            <CodPriceSummary subtotal={Number(selectedOffer.offer.price)} />
             <div className="findit-address-grid">
               {Object.entries(addressLabels).map(([field, label]) => <label key={field}><span>{label}</span><input required={field !== 'postalCode'} value={address[field]} type={field === 'email' ? 'email' : 'text'} onChange={(event) => setAddress((current) => ({ ...current, [field]: event.target.value }))} /></label>)}
             </div>
             <label className="findit-notes"><span>{t('findit.buyer.notes')}</span><textarea value={notes} maxLength="1000" rows="3" onChange={(event) => setNotes(event.target.value)} placeholder={t('findit.buyer.notesPlaceholder')} /></label>
-            <div className="findit-cod-note"><TruckIcon />{t('findit.buyer.codNotice')}</div>
             <button className="findit-confirm-offer" disabled={accepting}>{accepting ? t('findit.buyer.creating') : t('findit.buyer.confirm')}</button>
           </form>
         </div>

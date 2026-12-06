@@ -1,17 +1,18 @@
 import React, { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ShieldCheckIcon, TruckIcon } from '@heroicons/react/24/outline'
+import { TruckIcon } from '@heroicons/react/24/outline'
 import useCart from '../../hooks/useCart'
 import useAuth from '../../hooks/useAuth'
 import api from '../../services/api'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import CodPriceSummary from '../../components/common/CodPriceSummary'
 
 
 const CheckoutPage = () => {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { cart, getCartTotal, getCartShipping, clearCart } = useCart()
+  const { cart, getCartTotal, clearCart } = useCart()
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const checkoutRequestIdRef = useRef(null)
@@ -30,8 +31,6 @@ const CheckoutPage = () => {
   })
 
   const subtotal = getCartTotal()
-  const shipping = getCartShipping()
-  const total = subtotal + shipping
   const formatAmount = (amount) => `${Number(amount || 0).toLocaleString(i18n.language === 'ar' ? 'ar-MA' : i18n.language === 'fr' ? 'fr-MA' : 'en-MA')} MAD`
 
   const handleChange = (e) => {
@@ -100,7 +99,8 @@ const CheckoutPage = () => {
           quantity: item.quantity,
           type: item.type
         })),
-        total: total
+        // Delivery is quoted by COD Operations after checkout.
+        total: subtotal
       }
 
       /*
@@ -130,7 +130,8 @@ const CheckoutPage = () => {
       if (!response.data.success) throw new Error('Could not place your COD order')
       toast.success(t('buyer.checkout.orderPlaced'))
       await clearCart()
-      navigate('/orders')
+      const orderId = Number(response.data.order?.id)
+      navigate(Number.isSafeInteger(orderId) && orderId > 0 ? `/orders/${orderId}` : '/orders')
     } catch (error) {
       console.error('Order failed:', error)
       toast.error(error.response?.data?.error || t('buyer.checkout.orderFailed'))
@@ -285,10 +286,7 @@ const CheckoutPage = () => {
                     </div>
                   ))}
                 </div>
-                <div className="review-total">
-                  <span>{t('buyer.checkout.orderTotal')}</span>
-                  <strong>{formatAmount(total)}</strong>
-                </div>
+                <CodPriceSummary subtotal={subtotal} />
                 <div className="form-buttons">
                   <button type="button" onClick={() => setStep(2)} className="back-btn">{t('buyer.back')}</button>
                   <button 
@@ -306,22 +304,7 @@ const CheckoutPage = () => {
 
           <div className="order-summary">
             <h3>{t('buyer.orderSummary')}</h3>
-            <div className="summary-row">
-              <span>{t('buyer.subtotal')}</span>
-              <span>{formatAmount(subtotal)}</span>
-            </div>
-            <div className="summary-row">
-              <span>{t('buyer.shipping')}</span>
-              <span>{t('products.deliveryQuotedAfterOrder')}</span>
-            </div>
-            <div className="summary-total">
-              <span>{t('buyer.total')}</span>
-              <span>{formatAmount(total)}</span>
-            </div>
-            <div className="secure-badge">
-              <ShieldCheckIcon className="shield-icon" />
-              <span>{t('buyer.checkout.secureNote')}</span>
-            </div>
+            <CodPriceSummary subtotal={subtotal} explain={step !== 3} />
           </div>
         </div>
       </div>
@@ -511,8 +494,6 @@ const CheckoutPage = () => {
           padding: 0.5rem 0;
           font-size: 0.875rem;
         }
-        .review-total { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding: 1rem; border-radius: 0.75rem; background: #f4fcff; color: #1f2937; }
-        .review-total strong { font-size: 1.1rem; }
         .order-summary {
           background: white;
           border-radius: 1rem;
@@ -526,41 +507,6 @@ const CheckoutPage = () => {
           font-size: 1.125rem;
           font-weight: bold;
           margin-bottom: 1rem;
-        }
-        .summary-row {
-          display: flex;
-          justify-content: space-between;
-          padding: 0.5rem 0;
-          color: #6b7280;
-          font-size: 0.875rem;
-        }
-        .summary-total {
-          display: flex;
-          justify-content: space-between;
-          padding: 1rem 0;
-          border-top: 1px solid #e5e7eb;
-          margin-top: 0.5rem;
-          font-weight: bold;
-          font-size: 1rem;
-        }
-        .secure-badge {
-          display: flex;
-          align-items: flex-start;
-          justify-content: flex-start;
-          gap: 0.5rem;
-          margin-top: 1rem;
-          padding-top: 1rem;
-          border-top: 1px solid #e5e7eb;
-          font-size: 0.75rem;
-          color: #4b5563;
-          line-height: 1.45;
-        }
-        .shield-icon {
-          flex: 0 0 auto;
-          width: 1rem;
-          height: 1rem;
-          margin-top: 0.05rem;
-          color: #216275;
         }
         .next-btn:focus-visible, .back-btn:focus-visible, .place-order-btn:focus-visible, .payment-option:focus-within { outline: 3px solid rgba(135, 206, 235, 0.6); outline-offset: 3px; }
       `}</style>

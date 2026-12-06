@@ -1,0 +1,10 @@
+.cod-price-summary { min-inline-size: 0; color: var(--color-brand-ink, #0a1b35); }
+.cod-price-summary dl { margin: .65rem 0; }
+.cod-price-summary dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: start; gap: .75rem; padding-block: .55rem; }
+.cod-price-summary dt, .cod-price-summary dd { overflow-wrap: anywhere; }
+.cod-price-summary dd { margin: 0; text-align: end; font-weight: 650; }
+.cod-price-summary .cod-price-summary__final { border-block-start: 1px solid #dce9f3; font-weight: 750; }
+.cod-price-summary p { margin-block: .55rem .9rem; background: #f2f8fd; padding: .75rem; border-radius: .65rem; font-size: .875rem; line-height: 1.55; color: #40556e; }
+@media (max-width: 400px) {
+  .cod-price-summary dl > div { grid-template-columns: minmax(0, 1fr) minmax(0, 45%); gap: .5rem; }
+}

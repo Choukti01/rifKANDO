@@ -4,13 +4,12 @@ import { TrashIcon, PlusIcon, MinusIcon, ShoppingCartIcon, ArrowLeftIcon, Shield
 import useCart from '../../hooks/useCart'
 import MarketplaceImage from '../../components/common/MarketplaceImage'
 import { useTranslation } from 'react-i18next'
+import CodPriceSummary from '../../components/common/CodPriceSummary'
 
 const CartPage = () => {
   const { t, i18n } = useTranslation()
-  const { cart, removeFromCart, updateQuantity, getCartTotal, getCartShipping, getCartCount, isEmpty } = useCart()
+  const { cart, removeFromCart, updateQuantity, getCartTotal, getCartCount, isEmpty } = useCart()
   const subtotal = getCartTotal()
-  const shipping = getCartShipping()
-  const total = subtotal + shipping
 
   const getProductImage = (item) => {
     if (item.media && item.media.length > 0) {
@@ -102,19 +101,7 @@ const CartPage = () => {
 
           <div className="cart-summary">
             <h3>{t('buyer.orderSummary')}</h3>
-            <div className="summary-row">
-              <span>{t('buyer.subtotal')}</span>
-              <span>{formatAmount(subtotal)}</span>
-            </div>
-            <div className="summary-row">
-              <span>{t('buyer.shipping')}</span>
-              <span>{t('products.deliveryQuotedAfterOrder')}</span>
-            </div>
-            <div className="summary-total">
-              <span>{t('buyer.total')}</span>
-              <span>{formatAmount(total)}</span>
-            </div>
-            <p className="shipping-note">{t('products.deliveryQuoteBeforePickup')}</p>
+            <CodPriceSummary subtotal={subtotal} />
             <Link to="/checkout" className="checkout-link">{t('buyer.cart.continueCheckout')}</Link>
             <p className="cart-secure-note"><ShieldCheckIcon aria-hidden="true" />{t('buyer.cart.secureNote')}</p>
           </div>
@@ -279,22 +266,6 @@ const CartPage = () => {
           font-weight: bold;
           margin-bottom: 1rem;
         }
-        .summary-row {
-          display: flex;
-          justify-content: space-between;
-          padding: 0.5rem 0;
-          color: #6b7280;
-        }
-        .summary-total {
-          display: flex;
-          justify-content: space-between;
-          padding: 1rem 0;
-          border-top: 1px solid #e5e7eb;
-          margin-top: 0.5rem;
-          font-weight: bold;
-          font-size: 1.125rem;
-        }
-        .shipping-note { margin: 0 0 1rem; color: #4b5563; font-size: 0.75rem; line-height: 1.5; }
         .checkout-link { display: flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 0.65rem; background: #1a1a1a; color: white; font-weight: 800; text-decoration: none; }
         .checkout-link:hover { background: #333; }
         .cart-secure-note { display: flex; align-items: flex-start; gap: 0.4rem; margin: 1rem 0 0; padding-top: 1rem; border-top: 1px solid #e5e7eb; color: #4b5563; font-size: 0.75rem; line-height: 1.45; }

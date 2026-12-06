@@ -19,8 +19,10 @@ import {
   InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import OrderDisputes from './OrderDisputes';
+import CodPriceSummary from '../../components/common/CodPriceSummary';
+import { formatCodMinor, getCodParcelPrice } from '../../utils/codPricing';
+import { useTranslation } from 'react-i18next';
 
-const money = (value) => `${Number(value || 0).toLocaleString()} MAD`;
 const dateTime = (value) => value ? new Date(value).toLocaleString('en-MA', { dateStyle: 'medium', timeStyle: 'short' }) : null;
 
 const codStatus = (fulfillment) => {
@@ -49,6 +51,7 @@ const codSteps = (order, fulfillment) => {
 
 const OrderDetailsPage = () => {
   const { id } = useParams();
+  const { t, i18n } = useTranslation();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
@@ -166,6 +169,8 @@ const OrderDetailsPage = () => {
   }
 
   const isFindItOrder = order.order_type === 'findit';
+  const isCodOrder = order.payment_method === 'cash' || isFindItOrder;
+  const formatQuote = (minor) => formatCodMinor(minor, i18n.resolvedLanguage || i18n.language);
   const subtotal = order.items?.reduce((sum, item) => sum + (Number(item.price) * Number(item.quantity)), 0) || Number(order.total || 0);
   const fulfillments = order.fulfillments || [];
   const canCancelBeforePickup = fulfillments.length > 0
@@ -190,6 +195,8 @@ const OrderDetailsPage = () => {
             {fulfillments.map((fulfillment, index) => {
               const status = codStatus(fulfillment);
               const steps = codSteps(order, fulfillment);
+              const quote = getCodParcelPrice(fulfillment);
+              const hasQuote = ['quoted', 'historical'].includes(quote.state);
               return <article className="cod-tracking-item" key={fulfillment.id}>
                 <div className="cod-tracking-item__topline"><div><strong>{fulfillment.source === 'findit' ? 'FINDit delivery' : `Product delivery${fulfillments.length > 1 ? ` ${index + 1}` : ''}`}</strong><p>{status.detail}</p></div><span className={`cod-status cod-status--${status.tone}`}>{status.tone === 'danger' ? <XCircleIcon aria-hidden="true" /> : status.tone === 'success' ? <CheckCircleIcon aria-hidden="true" /> : <TruckIcon aria-hidden="true" />}{status.label}</span></div>
 
@@ -198,9 +205,9 @@ const OrderDetailsPage = () => {
                 </ol>
 
                 <div className="cod-tracking-item__facts">
-                  <div><span>Pay on delivery</span><strong>{fulfillment.delivery_fee_quoted_at ? money(fulfillment.expected_cod_amount || order.total) : 'Delivery quote pending'}</strong></div>
-                  <div><span>Delivery charge</span><strong>{fulfillment.delivery_fee_quoted_at ? money(fulfillment.customer_delivery_fee) : 'To be confirmed'}</strong></div>
-                  <div><span>Planned arrival</span><strong>{fulfillment.delivery_deadline_at ? dateTime(fulfillment.delivery_deadline_at) : 'Set by COD Operations before pickup'}</strong></div>
+                  <div><span>{t(quote.state === 'historical' ? 'codPricing.quotedAmount' : 'codPricing.finalAmount')}</span><strong>{hasQuote ? formatQuote(quote.total) : t(`codPricing.${quote.state}`)}</strong></div>
+                  <div><span>{t('codPricing.deliveryFee')}</span><strong>{hasQuote ? formatQuote(quote.fee) : t(`codPricing.${quote.state}`)}</strong></div>
+                  <div><span>{t('findit.buyer.arrival')}</span><strong>{fulfillment.delivery_deadline_at ? dateTime(fulfillment.delivery_deadline_at) : t('codPricing.arrivalBeforePickup')}</strong></div>
                   {fulfillment.carrier_name && <div><span>Carrier</span><strong>{fulfillment.carrier_name}</strong></div>}
                   {fulfillment.tracking_number && <div><span>Tracking number</span><strong>{fulfillment.tracking_number}</strong></div>}
                 </div>
@@ -307,7 +314,7 @@ const OrderDetailsPage = () => {
                 </table>
               </div>
               
-              <div className="order-summary">
+              {isCodOrder ? <div className="order-summary"><CodPriceSummary order={order} /></div> : <div className="order-summary">
                 <div className="summary-row">
                   <span>Subtotal</span>
                   <span>{subtotal} MAD</span>
@@ -320,7 +327,7 @@ const OrderDetailsPage = () => {
                   <span>Total</span>
                   <span>{order.total} MAD</span>
                 </div>
-              </div>
+              </div>}
             </>
           )}
         </div>

@@ -93,6 +93,53 @@ test('unauthenticated visitors cannot enter checkout', async ({ page }) => {
   await expect(page.locator('.auth-page')).toBeVisible();
 });
 
+test('COD checkout distinguishes item subtotal from a delivery quote on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/api/auth/session', route => route.fulfill({ json: {
+    authenticated: true, csrfToken: 'browser-test-only',
+    user: { id: 17, name: 'Test Buyer', email: 'buyer@example.test', phone: '+212600000000', role: 'buyer' },
+  } }));
+  await page.route('**/api/cart', route => route.fulfill({ json: {
+    cart: route.request().method() === 'GET' ? [{ product_id: 7, title: 'Test item', price: 80, quantity: 1 }] : [],
+  } }));
+  let submitted;
+  let quoted = false;
+  await page.route('**/api/orders', route => {
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true, order: { id: 41 } } });
+  });
+  await page.route('**/api/orders/41', route => route.fulfill({ json: { order: {
+    id: 41, order_number: 'TEST-ORDER', status: 'processing', payment_method: 'cash', payment_status: 'pending',
+    created_at: '2026-12-07T12:00:00Z', total: quoted ? 105 : 80,
+    items: [{ id: 1, title: 'Test item', price: 80, price_minor: 8000, quantity: 1 }],
+    fulfillments: [{ id: 1, status: 'confirmed', source: 'product', expected_cod_amount_minor: quoted ? 10500 : 8000,
+      customer_delivery_fee_minor: quoted ? 2500 : 0, delivery_fee_quoted_at: quoted ? '2026-12-07T12:05:00Z' : null }],
+  } } }));
+
+  await visit(page, '/checkout');
+  await expect(page.locator('.order-summary .cod-price-summary')).toContainText('Quote pending');
+  await page.locator('#checkout-address').fill('12 Test Avenue');
+  await page.locator('#checkout-city').fill('Nador');
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByRole('button', { name: 'Review order' }).click();
+  const review = page.locator('.checkout-form .cod-price-summary');
+  await expect(review).toContainText('Items subtotal');
+  await expect(review.locator('.cod-price-summary__final')).toContainText('Not yet confirmed');
+  await expect(review.locator('.cod-price-summary__final')).not.toContainText('80');
+  await expect(review).toContainText('No payment now.');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Place COD order' }).click();
+  await expect(page).toHaveURL(/\/orders\/41$/);
+  expect(submitted.total).toBe(80);
+  expect(submitted.paymentMethod).toBe('cash');
+  const order = page.locator('.order-summary .cod-price-summary');
+  await expect(order.locator('.cod-price-summary__final')).toContainText('Not yet confirmed');
+  quoted = true;
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(order.locator('.cod-price-summary__final')).toContainText('105');
+  await expect(order).toContainText('25');
+});
+
 test('a seller can resume and preview both listing types on a narrow Arabic screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.route('**/api/auth/session', route => route.fulfill({ json: {

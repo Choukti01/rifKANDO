@@ -137,7 +137,7 @@ const OrdersPage = () => {
               <tr>
                 <th>{t('buyer.orders.orderId')}</th>
                 <th>{t('buyer.orders.items')}</th>
-                <th>{t('buyer.total')}</th>
+                <th>{t('codPricing.orderAmount')}</th>
                 <th>{t('buyer.payment')}</th>
                 <th>{t('buyer.orders.statusLabel')}</th>
                 <th>{t('buyer.orders.date')}</th>
@@ -159,6 +159,7 @@ const OrdersPage = () => {
                     </td>
                     <td className="order-amount">
                       <span className="amount">{Number(order.total || 0).toLocaleString(i18n.language === 'ar' ? 'ar-MA' : i18n.language === 'fr' ? 'fr-MA' : 'en-MA')} MAD</span>
+                      {order.payment_method === 'cash' && <small className="order-quote-note">{t('codPricing.orderQuoteNote')}</small>}
                     </td>
                     <td className="payment-method">
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
@@ -209,6 +210,7 @@ const OrdersPage = () => {
         .order-number { font-weight: 600; font-family: monospace; font-size: 0.8rem; background: #f3f4f6; padding: 0.25rem 0.5rem; border-radius: 0.375rem; }
         .findit-order-label { background: var(--color-brand-soft); border-radius: 999px; color: var(--color-brand-ink); display: inline-block; font-size: 0.65rem; font-weight: 800; margin-left: 0.4rem; padding: 0.2rem 0.45rem; }
         .amount { font-weight: 600; color: #1a1a1a; }
+        .order-quote-note { display: block; margin-block-start: .25rem; color: #40556e; max-inline-size: 12rem; }
         .status-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 500; }
         .order-date { color: #6b7280; font-size: 0.75rem; }
         .order-action { display: flex; gap: 0.5rem; align-items: center; }
