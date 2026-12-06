@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   verify:
-    name: Storefront, catalogs, API, database and storage
+    name: Verify production (${{ matrix.scope }})
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [storefront, api]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,13 +37,17 @@ jobs:
           API_BASE_URL: https://api.rifkando.com
           STOREFRONT_URL: https://www.rifkando.com
           STOREFRONT_ORIGIN: https://www.rifkando.com
+          READINESS_SCOPE: ${{ matrix.scope }}
         run: |
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if node scripts/productionReadinessCheck.js; then
+            if result=$(node scripts/productionReadinessCheck.js 2>&1); then
+              echo "$result"
               exit 0
             fi
+            echo "$result"
             if [ "$attempt" = "10" ]; then
-              echo "Production readiness did not pass after deployment propagation."
+              reason=$(printf '%s\n' "$result" | tail -n 1 | sed 's/%/%25/g')
+              echo "::error title=Production readiness (${READINESS_SCOPE})::$reason"
               exit 1
             fi
             echo "Readiness not available yet; retrying in 60 seconds (attempt $attempt/10)."

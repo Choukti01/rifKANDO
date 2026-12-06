@@ -16,11 +16,14 @@ const expectOk = async (label, url, options) => {
   return response;
 };
 
-const run = async () => {
+const checkStorefront = async () => {
   const storefront = await expectOk('Storefront', `${storefrontOrigin}/`);
   assert.match(storefront.headers.get('content-type') || '', /text\/html/i, 'Storefront must return HTML.');
   assert.match(await storefront.text(), /<[^>]+\bid=["']root["']/i, 'Storefront app shell is missing.');
+  return ['storefront'];
+};
 
+const checkApi = async () => {
   const corsHeaders = { Origin: browserOrigin };
   const health = await expectOk('API liveness', `${apiOrigin}/health`, { headers: corsHeaders });
   assert.equal((await health.json()).status, 'ok', 'API liveness payload is invalid.');
@@ -34,13 +37,23 @@ const run = async () => {
   assert.equal(storageBody.status, 'ready', 'Storage readiness payload is invalid.');
   assert.equal(storageBody.resource, 'storage', 'Storage readiness resource is invalid.');
   const catalogs = await checkPublicCatalogs({ apiOrigin, browserOrigin });
+  return ['api', 'database', 'storage', 'cors', ...catalogs];
+};
 
+const run = async () => {
+  const scope = process.env.READINESS_SCOPE || 'all';
+  assert.ok(['all', 'storefront', 'api'].includes(scope), 'Unknown readiness scope.');
+  const groups = scope === 'all' ? [checkStorefront, checkApi] : [scope === 'storefront' ? checkStorefront : checkApi];
+  const results = await Promise.allSettled(groups.map(check => check()));
+  const failures = results.filter(result => result.status === 'rejected');
+  const checks = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
   console.log(JSON.stringify({
-    status: 'ready',
+    status: failures.length ? 'not_ready' : 'ready',
     storefront: storefrontOrigin,
     api: apiOrigin,
-    checks: ['storefront', 'api', 'database', 'storage', 'cors', ...catalogs],
+    checks,
   }));
+  if (failures.length) throw new Error(failures.map(result => result.reason.message).join('; '));
 };
 
 run().catch((error) => {
