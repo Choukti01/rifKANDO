@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const { monitorUserAgent, expectMonitorHttp200 } = require('./monitorHttp.cjs');
 
 const catalogs = [
   ['Products', '/api/products?limit=1', 'products'],
@@ -12,11 +13,11 @@ async function checkPublicCatalogs({ apiOrigin, browserOrigin, request = fetch }
   const failures = await Promise.all(catalogs.map(async ([name, path, key]) => {
     try {
       const response = await request(apiOrigin + path, {
-        headers: { Accept: 'application/json', Origin: browserOrigin },
+        headers: { Accept: 'application/json', Origin: browserOrigin, 'User-Agent': monitorUserAgent },
         signal: AbortSignal.timeout(12_000),
         redirect: 'error',
       });
-      if (response.status !== 200) throw new Error('HTTP ' + response.status);
+      expectMonitorHttp200('', response);
       assert.equal(response.headers.get('access-control-allow-origin') === browserOrigin, true, 'Unexpected CORS origin');
       assert.match(response.headers.get('content-type') || '', /^application\/json\b/i, 'Expected JSON');
       const body = await response.json().catch(() => { throw new Error('Invalid JSON'); });
@@ -27,7 +28,7 @@ async function checkPublicCatalogs({ apiOrigin, browserOrigin, request = fetch }
           typeof item.title === 'string' && item.title.trim()), 'Invalid ' + key + ' response');
       return null;
     } catch (error) {
-      return name + ': ' + (error.name === 'TypeError' ? 'Network request failed' : error.message);
+      return name + ': ' + (error.name === 'TypeError' ? 'Network request failed' : error.message.trim());
     }
   }));
   assert.ok(failures.every(failure => !failure), failures.filter(Boolean).join('; '));

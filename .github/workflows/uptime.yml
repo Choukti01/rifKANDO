@@ -17,6 +17,7 @@ on:
       - '.github/workflows/uptime.yml'
       - 'scripts/uptimeMonitor.cjs'
       - 'rifKANDI-backend/scripts/publicCatalogChecks.cjs'
+      - 'rifKANDI-backend/scripts/monitorHttp.cjs'
 
 permissions:
   contents: read
@@ -30,11 +31,14 @@ jobs:
       group: rifkando-uptime
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.16.0
       - name: Run checks and reconcile incidents
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ github.event_name == 'push' && 'drill' || inputs.mode || (github.event.schedule == '18 */3 * * *' && 'catalog') || 'basic' }}
+          MODE: ${{ github.event_name == 'push' && 'all' || inputs.mode || (github.event.schedule == '18 */3 * * *' && 'catalog') || 'basic' }}
         run: node scripts/uptimeMonitor.cjs

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { setTimeout: wait } = require('node:timers/promises');
 const { checkPublicCatalogs } = require('../rifKANDI-backend/scripts/publicCatalogChecks.cjs');
+const { monitorUserAgent, expectMonitorHttp200 } = require('../rifKANDI-backend/scripts/monitorHttp.cjs');
 
 const site = 'https://www.rifkando.com';
 const api = 'https://api.rifkando.com';
@@ -14,8 +15,8 @@ const checks = {
 async function probe(kind, request = fetch) {
   if (kind === 'catalog') return checkPublicCatalogs({ apiOrigin: api, browserOrigin: site, request });
   const json = kind !== 'storefront';
-  const r = await request(checks[kind][0], { headers: { Accept: json ? 'application/json' : 'text/html', ...(json && { Origin: site }) }, signal: AbortSignal.timeout(12000) });
-  assert.equal(r.status, 200, 'HTTP ' + r.status);
+  const r = await request(checks[kind][0], { headers: { Accept: json ? 'application/json' : 'text/html', 'User-Agent': monitorUserAgent, ...(json && { Origin: site }) }, redirect: 'error', signal: AbortSignal.timeout(12000) });
+  expectMonitorHttp200(kind, r);
   if (!json) {
     assert.match(r.headers.get('content-type') || '', /text\/html/i);
     assert.match(await r.text(), /<[^>]+\bid=["']root["']/i, 'Missing app shell');

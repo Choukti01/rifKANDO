@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { probe, sample } = require('./uptimeMonitor.cjs');
+const { expectMonitorHttp200 } = require('../rifKANDI-backend/scripts/monitorHttp.cjs');
 
 const origin = 'https://www.rifkando.com';
 const reply = (key, items = []) => Response.json({ success: true, [key]: items }, {
@@ -29,6 +30,16 @@ test('reports failed sections without leaking response bodies', async () => {
     if (key === 'courses') return new Response('<html>', { headers: { 'content-type': 'text/html', 'access-control-allow-origin': origin } });
     return reply(key, [{ id: '1', title: 'Valid listing' }]);
   }), { message: 'FINDit: HTTP 500; Courses: Expected JSON; Services: Invalid services response' });
+});
+
+test('identifies a challenge without mistaking it for a successful probe', () => {
+  const blocked = new Response('do not include this body in alerts', {
+    status: 403,
+    headers: { 'server': 'cloudflare', 'cf-ray': 'aabb1122-LIS', 'cf-mitigated': 'challenge' },
+  });
+  assert.throws(() => expectMonitorHttp200('Storefront', blocked), {
+    message: 'Storefront HTTP 403 (Cloudflare challenge, Cloudflare edge, CF-Ray aabb1122-LIS)',
+  });
 });
 
 test('retries a transient failure and treats two invalid HTTP 200 responses as an incident', async () => {

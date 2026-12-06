@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24.16.0
 
@@ -45,7 +45,7 @@ jobs:
               exit 0
             fi
             echo "$result"
-            if [ "$attempt" = "10" ]; then
+            if [ "$attempt" = "10" ] || [[ "$result" = *"HTTP 403"* ]]; then
               reason=$(printf '%s\n' "$result" | tail -n 1 | sed 's/%/%25/g')
               echo "::error title=Production readiness (${READINESS_SCOPE})::$reason"
               exit 1
