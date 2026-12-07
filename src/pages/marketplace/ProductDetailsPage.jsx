@@ -9,6 +9,7 @@ import api, { getProduct, getProducts } from '../../services/api';
 import toast from 'react-hot-toast';
 import MediaGallery from '../../components/MediaGallery';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
+import OnDemandVideo from '../../components/common/OnDemandVideo';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
 import { getImageUrl } from '../../utils/imageUtils';
 import SeoHead from '../../components/seo/SeoHead';
@@ -16,9 +17,13 @@ import { SEO_ORIGIN as seoOrigin } from '../../components/seo/seoConfig';
 import { useMidaI18n } from '../../i18n/midaI18n';
 
 const ProductDetailsPage = () => {
+  const { id } = useParams();
+  return <ProductDetails key={id} id={id} />;
+};
+
+const ProductDetails = ({ id }) => {
   const { t, i18n } = useTranslation();
   const { mida } = useMidaI18n();
-  const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
@@ -37,12 +42,14 @@ const ProductDetailsPage = () => {
   const [submittingReport, setSubmittingReport] = useState(false);
   
   // Reviews states
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState(null);
+  const [reviewsFailed, setReviewsFailed] = useState(false);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [hasPurchased, setHasPurchased] = useState(false);
   const [hasReviewed, setHasReviewed] = useState(false);
+  const [eligibilityUserId, setEligibilityUserId] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [replyingToReviewId, setReplyingToReviewId] = useState(null);
   const [sellerReplyDraft, setSellerReplyDraft] = useState('');
@@ -51,6 +58,8 @@ const ProductDetailsPage = () => {
   const { addToCart } = useCart();
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
   const { isAuthenticated, user } = useAuth();
+  const reviewUserId = isAuthenticated ? user?.id : null;
+  const eligibilityReady = Boolean(reviewUserId && reviewUserId === eligibilityUserId);
 
   const fetchProduct = useCallback(async () => {
     const response = await getProduct(id);
@@ -80,27 +89,13 @@ const ProductDetailsPage = () => {
       .slice(0, 3);
   }, []);
 
-  // Preserve a buyer's selected amount while this listing refreshes in the
-  // background. A new listing starts at one item, but auth and locale refreshes
-  // must never overwrite an in-progress quantity choice.
-  useEffect(() => {
-    setQuantity(1);
-  }, [id]);
-
   useEffect(() => {
     let isCurrent = true;
 
     const loadProductDetails = async () => {
-      const [productResult, reviewsResult, eligibilityResult] = await Promise.allSettled([
-        fetchProduct(),
-        fetchReviews(),
-        isAuthenticated ? checkReviewEligibility() : Promise.resolve({ eligible: false, reason: 'sign_in_required' })
-      ]);
-
-      if (!isCurrent) return;
-
-      if (productResult.status === 'fulfilled') {
-        const nextProduct = productResult.value;
+      try {
+        const nextProduct = await fetchProduct();
+        if (!isCurrent) return;
         setProduct(nextProduct);
         setActiveMediaId((currentMediaId) => {
           if (nextProduct.media?.some((media) => media.id === currentMediaId)) return currentMediaId;
@@ -110,29 +105,13 @@ const ProductDetailsPage = () => {
         void fetchRelatedProducts(nextProduct)
           .then((items) => { if (isCurrent) setRelatedProducts(items); })
           .catch(() => { if (isCurrent) setRelatedProducts([]); });
-      } else {
-        console.error('Error fetching product:', productResult.reason);
+      } catch (error) {
+        if (!isCurrent) return;
+        console.error('Error fetching product:', error);
         toast.error(t('productDetails.notFound'));
+      } finally {
+        if (isCurrent) setLoading(false);
       }
-
-      if (reviewsResult.status === 'fulfilled') {
-        const nextReviews = reviewsResult.value;
-        setReviews(nextReviews);
-      } else {
-        console.error('Error fetching reviews:', reviewsResult.reason);
-      }
-
-      if (eligibilityResult.status === 'fulfilled') {
-        const eligibility = eligibilityResult.value;
-        setHasPurchased(Boolean(eligibility.eligible));
-        setHasReviewed(eligibility.reason === 'already_reviewed');
-      } else {
-        console.error('Error checking review eligibility:', eligibilityResult.reason);
-        setHasPurchased(false);
-        setHasReviewed(false);
-      }
-
-      setLoading(false);
     };
 
     void loadProductDetails();
@@ -140,7 +119,38 @@ const ProductDetailsPage = () => {
     return () => {
       isCurrent = false;
     };
-  }, [checkReviewEligibility, fetchProduct, fetchRelatedProducts, fetchReviews, isAuthenticated, t]);
+  }, [fetchProduct, fetchRelatedProducts, t]);
+
+  // Social proof and eligibility must never delay the listing or its controls.
+  useEffect(() => {
+    let isCurrent = true;
+    void fetchReviews()
+      .then(items => { if (isCurrent) setReviews(items); })
+      .catch(error => {
+        if (!isCurrent) return;
+        console.error('Error fetching reviews:', error);
+        setReviewsFailed(true);
+      });
+    return () => { isCurrent = false; };
+  }, [fetchReviews]);
+
+  useEffect(() => {
+    if (!reviewUserId) return;
+    let isCurrent = true;
+    void checkReviewEligibility()
+      .then(eligibility => {
+        if (!isCurrent) return;
+        setHasPurchased(Boolean(eligibility.eligible));
+        setHasReviewed(eligibility.reason === 'already_reviewed');
+        setEligibilityUserId(reviewUserId);
+      })
+      .catch(error => {
+        if (!isCurrent) return;
+        console.error('Error checking review eligibility:', error);
+        setEligibilityUserId(null);
+      });
+    return () => { isCurrent = false; };
+  }, [checkReviewEligibility, reviewUserId]);
 
   const submitReview = async () => {
     if (!reviewRating) {
@@ -376,9 +386,9 @@ const ProductDetailsPage = () => {
             >
               {primaryMedia ? (
                 primaryMedia.media_type === 'video' ? (
-                  <video src={getImageUrl(primaryMedia.media_url)} controls />
+                  <OnDemandVideo key={primaryMedia.media_url} source={primaryMedia.media_url} />
                 ) : (
-                  <MarketplaceImage source={primaryMedia.media_url} alt={product.title} />
+                  <MarketplaceImage source={primaryMedia.media_url} alt={product.title} loading="eager" fetchPriority="high" />
                 )
               ) : (
                 <div className="image-placeholder">📦</div>
@@ -395,7 +405,7 @@ const ProductDetailsPage = () => {
                     aria-pressed={primaryMedia?.id === mediaItem.id}
                     onClick={() => setActiveMediaId(mediaItem.id)}
                   >
-                    {mediaItem.media_type === 'video' ? <div className="video-thumb">{t('productDetails.video')}</div> : <MarketplaceImage source={mediaItem.media_url} alt="" />}
+                    {mediaItem.media_type === 'video' ? <div className="video-thumb">{t('productDetails.video')}</div> : <MarketplaceImage source={mediaItem.media_url} alt="" loading="lazy" />}
                   </button>
                 ))}
               </div>
@@ -517,7 +527,7 @@ const ProductDetailsPage = () => {
             )}
             {activeTab==='reviews' && (
               <div className="reviews-section">
-                {isAuthenticated && hasPurchased && !hasReviewed && (
+                {eligibilityReady && hasPurchased && !hasReviewed && (
                   <div className="write-review">
                     <h3>{t('productDetails.review.write')}</h3>
                     <div className="rating-input">
@@ -550,13 +560,13 @@ const ProductDetailsPage = () => {
                   </div>
                 )}
                 
-                {isAuthenticated && hasPurchased && hasReviewed && (
+                {eligibilityReady && hasPurchased && hasReviewed && (
                   <div className="already-reviewed">
                     <p>✅ {t('productDetails.review.already')}</p>
                   </div>
                 )}
                 
-                {isAuthenticated && !hasPurchased && (
+                {eligibilityReady && !hasPurchased && (
                   <div className="review-notice">
                     <p>📝 {t('productDetails.review.eligibility')}</p>
                   </div>
@@ -570,7 +580,11 @@ const ProductDetailsPage = () => {
 
                 <div className="reviews-list">
                   <h3>{t('productDetails.review.customer')}</h3>
-                  {reviews.length === 0 ? (
+                  {reviewsFailed && reviews === null ? (
+                    <p role="status">{t('common.reviewsUnavailable')}</p>
+                  ) : reviews === null ? (
+                    <p role="status">{t('common.loading')}</p>
+                  ) : reviews.length === 0 ? (
                     <p className="no-reviews">{t('productDetails.review.empty')}</p>
                   ) : (
                     reviews.map(review => (
@@ -632,7 +646,7 @@ const ProductDetailsPage = () => {
                 <Link key={item.id} to={`/product/${item.id}`} className="related-product-card">
                   <div className="related-product-image">
                     {item.media?.[0]
-                      ? <MarketplaceImage source={item.media[0].media_url} alt={item.title} />
+                      ? <MarketplaceImage source={item.media[0].media_url} alt={item.title} loading="lazy" />
                       : <span aria-hidden="true">📦</span>}
                   </div>
                   <div className="related-product-copy">
@@ -721,7 +735,7 @@ const ProductDetailsPage = () => {
         .main-image { background: #f3f4f6; border-radius: 1rem; height: 400px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .main-image-interactive { cursor: pointer; }
         .main-image-interactive:focus-visible, .thumbnail:focus-visible, .quantity-selector button:focus-visible, .add-to-cart-btn:focus-visible, .make-offer-btn:focus-visible, .favorite-btn:focus-visible, .tab-btn:focus-visible, .offer-container button:focus-visible { outline: 3px solid rgba(135, 206, 235, 0.6); outline-offset: 3px; }
-        .main-image img, .main-image video { width: 100%; height: 100%; object-fit: cover; }
+        .main-image img { width: 100%; height: 100%; object-fit: cover; }
         .image-placeholder { font-size: 8rem; }
         .thumbnail-strip { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
         .thumbnail { width: 80px; height: 80px; padding: 0; border-radius: 0.5rem; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: #f3f4f6; }

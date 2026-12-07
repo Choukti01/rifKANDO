@@ -152,6 +152,45 @@ test('unauthenticated visitors cannot enter checkout', async ({ page }) => {
   await expect(page.locator('.auth-page')).toBeVisible();
 });
 
+test('Google sign-in loads on demand and stays available between login and registration', async ({ page }) => {
+  let googleScriptRequests = 0;
+  await page.route('https://accounts.google.com/gsi/client', route => {
+    googleScriptRequests += 1;
+    return route.fulfill({ contentType: 'application/javascript', body: `
+      window.google = { accounts: { id: {
+        initialize(options) { this.callback = options.callback; },
+        renderButton(element) {
+          const button = document.createElement('button');
+          button.textContent = 'Test Google sign-in';
+          button.onclick = () => this.callback({ credential: 'browser-fixture-credential' });
+          element.replaceChildren(button);
+        },
+        cancel() {}
+      } } };
+    ` });
+  });
+  await page.route('**/api/auth/google', route => {
+    expect(route.request().postDataJSON()).toEqual({ credential: 'browser-fixture-credential' });
+    return route.fulfill({ json: {
+      csrfToken: 'browser-test-only',
+      user: { id: 17, name: 'Test Buyer', email: 'buyer@example.test', role: 'buyer' },
+    } });
+  });
+
+  await visit(page, '/products');
+  await expect(page.locator('.products-page')).toBeVisible();
+  expect(googleScriptRequests).toBe(0);
+  await visit(page, '/login');
+  const googleButton = page.getByRole('button', { name: 'Test Google sign-in' });
+  await expect(googleButton).toBeVisible();
+  await page.locator('.auth-card a[href="/register"]').click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(googleButton).toBeVisible();
+  expect(googleScriptRequests).toBe(1);
+  await googleButton.click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test('COD checkout distinguishes item subtotal from a delivery quote on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.route('**/api/auth/session', route => route.fulfill({ json: {

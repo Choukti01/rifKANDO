@@ -83,7 +83,7 @@ const Navbar = () => {
             {/* Brand */}
             <Link to="/" className="brand-link" aria-label="rifKANDO home">
               <img
-                src="/assets/rifkando-navbar-lockup.png"
+                src="/assets/rifkando-navbar-lockup.webp"
                 alt="rifKANDO"
                 className="brand-lockup-image"
               />

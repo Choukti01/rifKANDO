@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .app-page-transition {
+    animation: rifkando-page-enter 160ms ease-out;
+  }
+}
+
+@keyframes rifkando-page-enter {
+  from { transform: translateY(4px); }
+  to { transform: translateY(0); }
+}

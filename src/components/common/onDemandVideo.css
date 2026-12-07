@@ -1,0 +1,34 @@
+.on-demand-video__play {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .5rem;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  border: 0;
+  background: #0a1b35;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.on-demand-video__play:focus-visible {
+  outline: 2px solid #63b8f3;
+  outline-offset: -4px;
+}
+
+.on-demand-video__play svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #63b8f3;
+}
+
+.on-demand-video__player {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #0a1b35;
+}

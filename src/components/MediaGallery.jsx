@@ -1,25 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon, PlayIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import MarketplaceImage from './common/MarketplaceImage';
-import { getImageUrl } from '../utils/imageUtils';   // ✅ added
+import OnDemandVideo from './common/OnDemandVideo';
 import { useTranslation } from 'react-i18next';
 
 const MediaGallery = ({ media = [], onClose }) => {
   const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
 
   const nextSlide = useCallback(() => {
     if (media.length < 2) return;
-    setIsVideoPlaying(false);
     setCurrentIndex((previousIndex) => (previousIndex + 1) % media.length);
   }, [media.length]);
 
   const prevSlide = useCallback(() => {
     if (media.length < 2) return;
-    setIsVideoPlaying(false);
     setCurrentIndex((previousIndex) => (previousIndex - 1 + media.length) % media.length);
   }, [media.length]);
 
@@ -69,13 +66,7 @@ const MediaGallery = ({ media = [], onClose }) => {
         )}
         <div className="media-viewer">
           {current.type === 'video' ? (
-            <div className="video-container">
-              {!isVideoPlaying && <button className="play-btn" onClick={() => setIsVideoPlaying(true)}><PlayIcon className="w-16 h-16" /></button>}
-              {isVideoPlaying ? 
-                <video src={getImageUrl(current.url)} controls autoPlay className="video-player" /> : 
-                <video src={getImageUrl(current.url)} className="video-poster" />
-              }
-            </div>
+            <OnDemandVideo key={`${currentIndex}:${current.url}`} source={current.url} />
           ) : (
             <MarketplaceImage source={current.url} alt={t('gallery.image')} className="gallery-image" />
           )}
@@ -86,14 +77,11 @@ const MediaGallery = ({ media = [], onClose }) => {
             <div
               key={idx}
               className={`thumb ${idx === currentIndex ? 'active' : ''}`}
-              onClick={() => {
-                setIsVideoPlaying(false);
-                setCurrentIndex(idx);
-              }}
+              onClick={() => setCurrentIndex(idx)}
             >
               {item.type === 'video' ? 
                 <div className="video-thumb">🎬</div> : 
-                <MarketplaceImage source={item.url} alt={t('gallery.thumbnail')} />
+                <MarketplaceImage source={item.url} alt={t('gallery.thumbnail')} loading="lazy" />
               }
             </div>
           ))}
@@ -107,9 +95,6 @@ const MediaGallery = ({ media = [], onClose }) => {
         .prev { left: 1rem; } .next { right: 1rem; }
         .media-viewer { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
         .gallery-image { max-width: 100%; max-height: 100%; object-fit: contain; }
-        .video-container { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-        .video-player, .video-poster { max-width: 100%; max-height: 100%; }
-        .play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.7); border: none; border-radius: 50%; padding: 1rem; cursor: pointer; color: white; }
         .counter { position: absolute; bottom: 5rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); padding: 0.25rem 0.75rem; border-radius: 2rem; color: white; font-size: 0.875rem; }
         .thumbnails { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.5rem; background: rgba(0,0,0,0.5); padding: 0.5rem; border-radius: 0.5rem; overflow-x: auto; max-width: 80%; }
         .thumb { width: 60px; height: 60px; border-radius: 0.25rem; overflow: hidden; cursor: pointer; opacity: 0.6; border: 2px solid transparent; }

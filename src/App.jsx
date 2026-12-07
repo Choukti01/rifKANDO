@@ -1,15 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import { AnimatePresence } from 'framer-motion'
 
 // Layout
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 
 import HomePage from './pages/home/HomePage'
-import LoginPage from './pages/auth/LoginPage'
-import RegisterPage from './pages/auth/RegisterPage'
+const GoogleAuthLayout = lazy(() => import('./pages/auth/GoogleAuthLayout'))
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
 const ChatPage = lazy(() => import('./pages/messages/ChatPage'))
 const MessagesInbox = lazy(() => import('./pages/messages/MessagesInbox'))
 const ProductsPage = lazy(() => import('./pages/marketplace/ProductsPage'))
@@ -123,6 +123,7 @@ function App() {
 
 function AppContent() {
   const location = useLocation()
+  const transitionKey = /^\/(login|register)\/?$/i.test(location.pathname) ? 'google-auth' : location.pathname
   const [apiAvailable, setApiAvailable] = useState(null)
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const isWorkspaceRoute = /^\/(?:admin|operations|seller|cart|checkout|orders|findit\/dashboard|service-workroom|login|register)/.test(location.pathname)
@@ -157,8 +158,7 @@ function AppContent() {
               {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
                 {!isWorkspaceRoute && <WaveDivider className="app-header-wave" tone="soft" />}
-                <AnimatePresence mode="wait" initial={false}>
-                  <PageTransition key={location.pathname}>
+                <PageTransition key={transitionKey}>
                     <Suspense fallback={<PageLoadingFallback />}>
                     <Routes location={location}>
                   {/* Public Routes */}
@@ -234,8 +234,10 @@ function AppContent() {
                   <Route path="/payment/failed" element={<PaymentFailed />} />
 
                   {/* Auth Pages */}
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
+                  <Route element={<GoogleAuthLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                  </Route>
                   
                   {/* Footer Pages */}
                   <Route path="/seller-guidelines" element={<SellerGuidelines />} />
@@ -357,8 +359,7 @@ function AppContent() {
                   <Route path="*" element={<NotFoundPage />} />
                     </Routes>
                     </Suspense>
-                  </PageTransition>
-                </AnimatePresence>
+                </PageTransition>
               </main>
               <WaveDivider className="app-footer-wave" tone="blue" />
               <Footer />

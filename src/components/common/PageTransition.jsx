@@ -1,19 +1,5 @@
-import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import './pageTransition.css';
 
-const PageTransition = ({ children }) => {
-  const shouldReduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? undefined : { opacity: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: 'easeOut' }}
-    >
-      {children}
-    </motion.div>
-  );
-};
+const PageTransition = ({ children }) => <div className="app-page-transition">{children}</div>;
 
 export default PageTransition;

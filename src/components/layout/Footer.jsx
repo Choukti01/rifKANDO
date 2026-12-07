@@ -64,7 +64,7 @@ const Footer = () => {
             <div className="footer-brand">
               <Link to="/" className="footer-logo" aria-label="rifKANDO home">
                 <img
-                  src="/assets/rifkando-navbar-lockup.png"
+                  src="/assets/rifkando-navbar-lockup.webp"
                   alt="rifKANDO"
                   className="footer-brand-lockup"
                 />

@@ -115,12 +115,12 @@ const HomePage = () => {
     }
   };
 
-  // ✅ FIXED: use getImageUrl
   const getItemImage = (item) => {
     const media = item.media;
     if (media && media.length > 0) {
       const primaryMedia = media.find(m => m.is_primary) || media[0];
-      return getImageUrl(primaryMedia.media_url);
+      const image = primaryMedia.media_type === 'video' ? media.find(m => m.media_type === 'image') : primaryMedia;
+      return image?.media_url ? getImageUrl(image.media_url) : '🎬';
     }
     const icons = {
       product: '📦',
@@ -224,6 +224,7 @@ const HomePage = () => {
                       <MarketplaceImage
                         source={itemImage}
                         alt={item.title}
+                        loading="lazy"
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (

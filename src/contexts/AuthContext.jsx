@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { browserSupportsPasskeys, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import api, { clearCsrfToken, getAuthMethods, getSession, setCsrfToken } from '../services/api';
 import toast from 'react-hot-toast';
 import AuthContext from './authStore';
@@ -167,43 +166,47 @@ export const AuthProvider = ({ children }) => {
     }
   }, [completeAuthentication]);
 
-  const passkeySupported = useCallback(async () => {
-    const supported = await browserSupportsPasskeys();
-    if (!supported) toast.error('Passkeys are not available in this browser or device.');
-    return supported;
+  const loadPasskeyClient = useCallback(async () => {
+    const client = await import('@simplewebauthn/browser');
+    if (await client.browserSupportsPasskeys()) return client;
+    toast.error('Passkeys are not available in this browser or device.');
+    return null;
   }, []);
 
   const registerWithPasskey = useCallback(async ({ name }) => {
     try {
-      if (!(await passkeySupported())) return { success: false };
+      const client = await loadPasskeyClient();
+      if (!client) return { success: false };
       const optionsResponse = await api.post('/auth/passkeys/register/options', { name });
-      const credential = await startRegistration({ optionsJSON: optionsResponse.data.options });
+      const credential = await client.startRegistration({ optionsJSON: optionsResponse.data.options });
       const verified = await api.post('/auth/passkeys/register/verify', { credential });
       return completeAuthentication(verified, 'Your passkey is ready. Welcome to rifKANDO!');
     } catch (error) {
       toast.error(error.response?.data?.error || error.message || 'Passkey registration failed.');
       return { success: false };
     }
-  }, [completeAuthentication, passkeySupported]);
+  }, [completeAuthentication, loadPasskeyClient]);
 
   const loginWithPasskey = useCallback(async () => {
     try {
-      if (!(await passkeySupported())) return { success: false };
+      const client = await loadPasskeyClient();
+      if (!client) return { success: false };
       const optionsResponse = await api.post('/auth/passkeys/login/options');
-      const credential = await startAuthentication({ optionsJSON: optionsResponse.data.options });
+      const credential = await client.startAuthentication({ optionsJSON: optionsResponse.data.options });
       const verified = await api.post('/auth/passkeys/login/verify', { credential });
       return completeAuthentication(verified, 'Welcome back to rifKANDO!');
     } catch (error) {
       toast.error(error.response?.data?.error || error.message || 'Passkey sign-in failed.');
       return { success: false };
     }
-  }, [completeAuthentication, passkeySupported]);
+  }, [completeAuthentication, loadPasskeyClient]);
 
   const addPasskey = useCallback(async () => {
     try {
-      if (!(await passkeySupported())) return { success: false };
+      const client = await loadPasskeyClient();
+      if (!client) return { success: false };
       const optionsResponse = await api.post('/auth/passkeys/options');
-      const credential = await startRegistration({ optionsJSON: optionsResponse.data.options });
+      const credential = await client.startRegistration({ optionsJSON: optionsResponse.data.options });
       await api.post('/auth/passkeys/verify', { credential });
       toast.success('A new passkey was added.');
       return { success: true };
@@ -211,7 +214,7 @@ export const AuthProvider = ({ children }) => {
       toast.error(error.response?.data?.error || error.message || 'Could not add this passkey.');
       return { success: false };
     }
-  }, [passkeySupported]);
+  }, [loadPasskeyClient]);
 
   const verifyGoogleRegistration = useCallback(async (credential, code) => {
     try {

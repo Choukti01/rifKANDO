@@ -1,9 +1,7 @@
 import ReactDOM from "react-dom/client";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import App from "./App";
 import AppErrorBoundary from "./components/common/AppErrorBoundary";
 import { installClientErrorTracking } from './services/errorTracking';
-import { GOOGLE_CLIENT_ID } from "./config/googleAuth";
 import "./i18n";
 import "./styles/globals.css";
 import "./styles/mobileUx.css";
@@ -18,11 +16,7 @@ const application = (
 
 installClientErrorTracking();
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  GOOGLE_CLIENT_ID
-    ? <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>{application}</GoogleOAuthProvider>
-    : application
-);
+ReactDOM.createRoot(document.getElementById("root")).render(application);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

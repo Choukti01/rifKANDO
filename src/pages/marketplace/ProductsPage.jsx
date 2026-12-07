@@ -14,7 +14,7 @@ import ServiceUnavailableState from '../../components/common/ServiceUnavailableS
 import SearchNoMatch from '../../components/common/SearchNoMatch';
 import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
 import { featuredMarketplaceCities, marketplaceCities } from '../../constants/marketplaceLocations';
-import { BellAlertIcon, BookmarkIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { BellAlertIcon, BookmarkIcon, PlayIcon, TrashIcon } from '@heroicons/react/24/outline';
 
 const ProductsPage = () => {
   const { t, i18n = {} } = useTranslation();
@@ -362,10 +362,13 @@ const ProductsPage = () => {
         {loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
           currentPage === 1 && searchTerm && completedCatalogKey === catalogKey && products.length === 0 && Number(totalProducts) === 0
             ? <SearchNoMatch /> : <div className="products-grid">
-          {products.map(product => {
+          {products.map((product, index) => {
               const productPrice = Number(product.price || 0);
               const isOwnListing = Number(product.seller_id) === Number(user?.id);
               const outOfStock = Number(product.stock) < 1;
+              const cover = product.media?.[0];
+              const isVideoCover = cover?.media_type === 'video';
+              const cardImage = isVideoCover ? product.media.find(item => item.media_type === 'image') : cover;
 
               return <div key={product.id} className="product-card">
                 <div
@@ -381,13 +384,13 @@ const ProductsPage = () => {
                     }
                   }}
                 >
-                  {product.media && product.media.length > 0 ? (
+                  {cover ? (
                     <>
-                      {product.media[0].media_type === 'video' && <div className="video-badge">🎬 {t('products.video')}</div>}
-                      {product.media[0].media_type === 'video' ? (
-                        <video src={getImageUrl(product.media[0].media_url)} muted playsInline preload="metadata" aria-label={`${product.title} video preview`} />
+                      {isVideoCover && <div className="video-badge">🎬 {t('products.video')}</div>}
+                      {isVideoCover && !cardImage ? (
+                        <div className="image-placeholder product-video-placeholder" aria-hidden="true"><PlayIcon /></div>
                       ) : (
-                        <MarketplaceImage source={product.media[0].media_url} alt={product.title} />
+                        <MarketplaceImage source={cardImage?.media_url} alt={product.title} loading={index < 2 ? 'eager' : 'lazy'} />
                       )}
                       {product.media.length > 1 && <div className="media-count">{t('products.itemCount', { count: product.media.length })}</div>}
                     </>
@@ -493,7 +496,8 @@ const ProductsPage = () => {
         .product-card { display: flex; flex-direction: column; background: white; border-radius: 1rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.3s; position: relative; }
         .product-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.1); }
         .product-image { height: 200px; background: #f3f4f6; cursor: pointer; position: relative; overflow: hidden; }
-        .product-image img, .product-image video { width: 100%; height: 100%; object-fit: cover; display:block; background:#0b1f33; }
+        .product-image img { width: 100%; height: 100%; object-fit: cover; display:block; background:#0b1f33; }
+        .product-video-placeholder svg { width: 2.75rem; height: 2.75rem; color: #63b8f3; }
         .image-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; }
         .video-badge { position: absolute; top: 0.5rem; left: 0.5rem; background: rgba(0,0,0,0.6); color: white; padding: 0.25rem 0.5rem; border-radius: 0.5rem; font-size: 0.7rem; }
         .media-count { position: absolute; bottom: 0.5rem; right: 0.5rem; background: rgba(0,0,0,0.6); color: white; padding: 0.25rem 0.5rem; border-radius: 0.5rem; font-size: 0.7rem; }

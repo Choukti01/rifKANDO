@@ -1027,9 +1027,18 @@ const replaceFrenchFinditBrand = (value) => {
 replaceArabicFinditBrand(resources.ar.translation);
 replaceFrenchFinditBrand(resources.fr.translation);
 
+const reviewsUnavailable = {
+  en: 'Reviews could not be loaded.',
+  fr: 'Impossible de charger les avis.',
+  ar: 'تعذّر تحميل التقييمات.',
+};
+const playVideo = { en: 'Play video', fr: 'Lire la vidéo', ar: 'تشغيل الفيديو' };
 for (const language of ['en', 'fr', 'ar']) {
   resources[language].translation.codPricing = codPricing[language];
   resources[language].translation.catalogDiscovery = catalogDiscovery[language];
+  resources[language].translation.common.reviewsUnavailable = reviewsUnavailable[language];
+  resources[language].translation.gallery ??= {};
+  resources[language].translation.gallery.playVideo = playVideo[language];
 }
 const supportedLanguages = ['en', 'fr', 'ar'];
 const savedLanguage = localStorage.getItem('rifkando_language');
