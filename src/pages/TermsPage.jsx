@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightIcon, DocumentTextIcon, ScaleIcon, ShieldCheckIcon } from '@heroicons/react/24/outline'
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../config/supportContact'
 
 const TermsPage = () => {
   const { i18n } = useTranslation()
@@ -92,7 +93,7 @@ const TermsPage = () => {
             ))}
             <section id="contact" className="terms-contact">
               <DocumentTextIcon aria-hidden="true" />
-              <div><h2>{localize('Questions about these terms?', 'أسئلة حول هذه الشروط؟')}</h2><p>{localize('Contact us at ', 'تواصل معنا عبر ')}<a href="mailto:rifkandoteam@gmail.com">rifkandoteam@gmail.com</a>{localize(' and include the context of your question.', ' وأرفق تفاصيل سؤالك.')}</p></div>
+              <div><h2>{localize('Questions about these terms?', 'أسئلة حول هذه الشروط؟')}</h2><p>{localize('Contact us at ', 'تواصل معنا عبر ')}<a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>{localize(' and include the context of your question.', ' وأرفق تفاصيل سؤالك.')}</p></div>
               <Link to="/contact">{localize('Contact us', 'تواصل معنا')} <ArrowRightIcon aria-hidden="true" /></Link>
             </section>
           </div>

@@ -136,6 +136,15 @@ test('service discovery switches to Arabic with right-to-left layout', async ({ 
   await expect(page.getByRole('textbox', { name: 'اللغة', exact: true })).toBeVisible();
 });
 
+test('public contact and legal pages use the rifKANDO mailbox', async ({ page }) => {
+  for (const [path, linkCount] of [['/contact', 1], ['/terms', 1], ['/privacy', 2]]) {
+    await visit(page, path);
+    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(linkCount);
+    await expect(page.locator('a[href="mailto:team@rifkando.com"]')).toHaveCount(linkCount);
+    await expect(page.getByText('team@rifkando.com', { exact: true })).toBeVisible();
+  }
+});
+
 test('unauthenticated visitors cannot enter checkout', async ({ page }) => {
   await visit(page, '/checkout');
 
@@ -184,6 +193,11 @@ test('COD checkout distinguishes item subtotal from a delivery quote on mobile',
   expect(submitted.paymentMethod).toBe('cash');
   const order = page.locator('.order-summary .cod-price-summary');
   await expect(order.locator('.cod-price-summary__final')).toContainText('Not yet confirmed');
+  const supportLink = page.getByRole('link', { name: 'Email support with this order' });
+  await expect(supportLink).toHaveAttribute('href', /^mailto:team@rifkando\.com\?/);
+  const supportDraft = new URL(await supportLink.getAttribute('href'));
+  expect(supportDraft.searchParams.get('subject')).toContain('TEST-ORDER');
+  expect(supportDraft.searchParams.get('body')).toContain('Order: TEST-ORDER');
   quoted = true;
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(order.locator('.cod-price-summary__final')).toContainText('105');

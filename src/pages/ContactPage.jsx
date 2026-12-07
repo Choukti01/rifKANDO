@@ -8,7 +8,7 @@ import {
   UserGroupIcon,
 } from '@heroicons/react/24/outline'
 
-const SUPPORT_EMAIL = 'rifkandoteam@gmail.com'
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../config/supportContact'
 
 const frenchCopy = {
   'Contact support': 'Contacter l’assistance', 'Tell us how we can help.': 'Dites-nous comment nous pouvons vous aider.',
@@ -33,7 +33,7 @@ const ContactPage = () => {
     event.preventDefault()
     const subject = encodeURIComponent(`[rifKANDO support] ${formData.subject}`)
     const body = encodeURIComponent(`Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`)
-    window.location.assign(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`)
+    window.location.assign(`${SUPPORT_MAILTO}?subject=${subject}&body=${body}`)
   }
 
   return (
@@ -60,7 +60,7 @@ const ContactPage = () => {
             <p className="contact-card-kicker">{localize('Support details', 'تفاصيل الدعم')}</p>
             <h2 id="contact-details-title">{localize('Choose the best way to reach us.', 'اختر أفضل طريقة للتواصل معنا.')}</h2>
             <div className="contact-detail-list">
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="contact-detail"><span><EnvelopeIcon aria-hidden="true" /></span><div><strong>{localize('rifKANDO team', 'فريق rifKANDO')}</strong><small>{SUPPORT_EMAIL}</small></div></a>
+              <a href={SUPPORT_MAILTO} className="contact-detail"><span><EnvelopeIcon aria-hidden="true" /></span><div><strong>{localize('rifKANDO team', 'فريق rifKANDO')}</strong><small>{SUPPORT_EMAIL}</small></div></a>
               <div className="contact-detail static"><span><UserGroupIcon aria-hidden="true" /></span><div><strong>{localize('One inbox for every request', 'بريد واحد لكل الطلبات')}</strong><small>{localize('Buying, selling, delivery, FINDiT, courses, services, Food Market, account, and privacy support.', 'دعم الشراء والبيع والتوصيل وFINDiT والدورات والخدمات وسوق الطعام والحساب والخصوصية.')}</small></div></div>
             </div>
           </section>

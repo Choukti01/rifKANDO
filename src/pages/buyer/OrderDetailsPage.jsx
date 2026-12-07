@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../services/api';
 import useAuth from '../../hooks/useAuth';
+import { SUPPORT_MAILTO } from '../../config/supportContact';
 import toast from 'react-hot-toast';
 import { 
   TruckIcon, 
@@ -175,7 +176,7 @@ const OrderDetailsPage = () => {
   const fulfillments = order.fulfillments || [];
   const canCancelBeforePickup = fulfillments.length > 0
     && fulfillments.every((fulfillment) => ['pending_confirmation', 'confirmed'].includes(fulfillment.status));
-  const supportHref = `mailto:rifkandoteam@gmail.com?subject=${encodeURIComponent(`[rifKANDO delivery support] ${order.order_number}`)}&body=${encodeURIComponent(`Order: ${order.order_number}\n\nDescribe the delivery issue and include any useful details.\n`)}`;
+  const supportHref = `${SUPPORT_MAILTO}?subject=${encodeURIComponent(`[rifKANDO delivery support] ${order.order_number}`)}&body=${encodeURIComponent(`Order: ${order.order_number}\n\nDescribe the delivery issue and include any useful details.\n`)}`;
 
   return (
     <div className="order-details-page">

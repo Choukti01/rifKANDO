@@ -8,6 +8,7 @@ import {
   ShieldCheckIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline'
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../config/supportContact'
 
 const PrivacyPage = () => {
   const { i18n } = useTranslation()
@@ -152,10 +153,10 @@ const PrivacyPage = () => {
               <div>
                 <h2>{copy.rights}</h2>
                 <p>{copy.rightsLead}</p>
-              <a href="mailto:rifkandoteam@gmail.com" className="privacy-action">
+                <a href={SUPPORT_MAILTO} className="privacy-action">
                   {copy.privacySupport}
                   <span aria-hidden="true">→</span>
-              </a>
+                </a>
               </div>
             </section>
 
@@ -179,7 +180,7 @@ const PrivacyPage = () => {
               <DocumentTextIcon aria-hidden="true" />
               <div>
                 <h2>{copy.questions}</h2>
-                <p>{copy.questionsLead} <a href="mailto:rifkandoteam@gmail.com">rifkandoteam@gmail.com</a>.</p>
+                <p>{copy.questionsLead} <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
               </div>
               <Link to="/contact">{copy.contactUs}</Link>
             </section>
