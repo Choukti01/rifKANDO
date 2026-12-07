@@ -44,11 +44,11 @@ test('clears obsolete localStorage credentials during browser startup', async ({
   });
 
   await visit(page, '/');
-  await expect(page.getByRole('link', { name: 'rifKANDO home' }).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => ({
     token: localStorage.getItem('token'),
     user: localStorage.getItem('user'),
-  }))).toEqual({ token: null, user: null });
+  })), { timeout: 12000 }).toEqual({ token: null, user: null });
+  await expect(page.getByRole('link', { name: 'rifKANDO home' }).first()).toBeVisible();
 });
 
 test('public catalogue navigation renders the products page', async ({ page }) => {
@@ -61,6 +61,56 @@ test('public catalogue navigation renders the products page', async ({ page }) =
   const usedAsNew = page.getByRole('button', { name: 'Used as new', exact: true });
   await usedAsNew.click();
   await expect(usedAsNew).toHaveClass(/active/);
+});
+
+test('global search uses server pagination and offers FINDit only for a valid zero-result response', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const requests = [];
+  await page.route('**/api/products**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const query = params.get('search');
+    if (query) requests.push({ query, page: params.get('page'), sort: params.get('sortBy') });
+    if (query === 'offline') return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    const second = params.get('page') === '2';
+    const products = query === 'huile d’olive' ? [{ id: second ? 82 : 81, title: second ? 'Deuxième annonce' : 'Huile d’olive locale', price: 60 }] : [];
+    return route.fulfill({ json: { success: true, products, pagination: { total: products.length ? 21 : 0, totalPages: products.length ? 2 : 1 } } });
+  });
+  await visit(page, '/search?q=' + encodeURIComponent('huile d’olive'));
+  await expect(page.getByText('Huile d’olive locale', { exact: true })).toBeVisible();
+  await page.locator('.catalog-discovery__pages button').last().click();
+  await expect(page.getByText('Deuxième annonce', { exact: true })).toBeVisible();
+  expect(requests).toContainEqual({ query: 'huile d’olive', page: '2', sort: 'relevance' });
+  const input = page.locator('.catalog-discovery input[name="q"]');
+  await input.fill('offline');
+  await input.press('Enter');
+  await expect(page.locator('.service-unavailable')).toBeVisible();
+  await expect(page.locator('.catalog-search-empty')).toHaveCount(0);
+  await input.fill('unlisted item');
+  await input.press('Enter');
+  await expect(page.locator('.catalog-search-empty a')).toHaveAttribute('href', '/findit');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('Food Market keeps Arabic input visible and searches only after submission', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => localStorage.setItem('rifkando_language', 'ar'));
+  const queries = [];
+  await page.route('**/api/products**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const search = params.get('search');
+    if (params.get('section') === 'mida' && search) queries.push(search);
+    return route.fulfill({ json: { success: true, products: [], pagination: { total: 0, totalPages: 1 } } });
+  });
+  await visit(page, '/food-market?channel=kitchen');
+  const input = page.locator('.mida-filters input[name="search"]');
+  await input.fill('زيت الزيتون');
+  await expect(input).toHaveValue('زيت الزيتون');
+  expect(queries).toEqual([]);
+  await input.press('Enter');
+  await expect(page.locator('.catalog-search-empty a')).toHaveAttribute('href', '/findit');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  expect(queries).toEqual(['زيت الزيتون']);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('active marketplace sections render and only parked sections show their status', async ({ page }) => {

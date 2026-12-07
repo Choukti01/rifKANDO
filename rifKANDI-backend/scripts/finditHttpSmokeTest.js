@@ -92,12 +92,48 @@ async function run() {
     });
     assert.equal(publishedProduct.status, 200, 'the listing and cover are published together');
     const matchingProduct = { lastID: (await publishedProduct.json()).product.id };
+    for (const [title, description, section, channel, city] of [
+      ['Huile d’olive', 'Pressée à froid, lot 10%.', 'mida', 'market', 'Nador'],
+      ['زَيْت الزَّيْتُون', 'منتج محلي من التعاونية', 'mida', 'market', 'الناظور'],
+      ['ÉTAGÈRE en bois', 'Fabriquée à la main.', 'products', null, 'Driouch'],
+      ['Rangement', 'Étagère en bois vendue avec son support.', 'products', null, 'الدريوش'],
+    ]) {
+      await runStatement(`INSERT INTO products
+        (title, description, seller_id, price, price_minor, stock, status, condition, marketplace_section, food_channel, origin_city)
+        VALUES (?, ?, ?, 100, 10000, 1, 'published', 'new', ?, ?, ?)`, [title, description, seller.lastID, section, channel, city]);
+    }
+    const catalog = async (path, filters, key) => {
+      const response = await request(port, `${path}?${new URLSearchParams(filters)}`);
+      const result = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(result));
+      assert.ok(Array.isArray(result[key]));
+      return result;
+    };
+    const arabic = await catalog('/api/products', { section: 'mida', food_channel: 'market', search: 'الزيتون زيت', city: 'Nador' }, 'products');
+    assert.deepEqual(arabic.products.map(item => item.title), ['زَيْت الزَّيْتُون']);
+    const french = await catalog('/api/products', { section: 'mida', food_channel: 'market', search: "HUILE D'OLIVE pressee", city: 'الناظور' }, 'products');
+    assert.deepEqual(french.products.map(item => item.title), ['Huile d’olive']);
+    const literalWildcard = await catalog('/api/products', { section: 'mida', search: '%' }, 'products');
+    assert.deepEqual(literalWildcard.products.map(item => item.title), ['Huile d’olive']);
+    const firstPage = await catalog('/api/products', { search: 'etagere en bois', city: 'الدريوش', sortBy: 'relevance', limit: '1' }, 'products');
+    assert.deepEqual(firstPage.products.map(item => item.title), ['ÉTAGÈRE en bois']);
+    assert.equal(Number(firstPage.pagination.total), 2);
+    const secondPage = await catalog('/api/products', { search: 'etagere en bois', city: 'الدريوش', sortBy: 'relevance', limit: '1', page: '2' }, 'products');
+    assert.deepEqual(secondPage.products.map(item => item.title), ['Rangement']);
     const matchingRequestResponse = await request(port, '/api/findit/requests', {
       method: 'POST', cookies: buyerSession.cookies, csrfToken: buyerSession.csrfToken,
       body: { title: 'HP laptop portable', description: 'Looking for a laptop for everyday work.', category: 'Phones & Electronics', city: 'Tangier', preferred_condition: 'new', budget_max: 1500 },
     });
     assert.equal(matchingRequestResponse.status, 201);
     const matchingRequest = (await matchingRequestResponse.json()).request;
+    const frenchRequest = await request(port, '/api/findit/requests', {
+      method: 'POST', cookies: buyerSession.cookies, csrfToken: buyerSession.csrfToken,
+      body: { title: 'Étagère d’occasion', description: 'Je cherche une étagère en bon état.',
+        category: 'Home & Appliances', city: 'Tanger', preferred_condition: 'used', budget_max: 250 },
+    });
+    assert.equal(frenchRequest.status, 201);
+    const requestSearch = await catalog('/api/findit/requests', { search: "ETAGERE d'occasion", city: 'طنجة', category: 'Home & Appliances' }, 'requests');
+    assert.deepEqual(requestSearch.requests.map(item => item.title), ['Étagère d’occasion']);
     const suggested = await request(port, '/api/seller/findit/matches', { cookies: sellerSession.cookies });
     assert.equal(suggested.status, 200);
     assert.equal(suggested.headers.get('cache-control'), 'no-store');

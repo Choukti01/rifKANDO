@@ -45,6 +45,12 @@ const main = async () => {
       marketplace_section: 'products', condition: 'new', title: 'Local olive oil', description: 'Cold pressed',
       category: 'home', origin_city: 'Rabat', price_minor: 7500, rating: 0,
     }), false);
+    const french = normalizeFilters({ search: "PRESSEE HUILE D'OLIVE", section: 'mida', city: 'الناظور' }, Money);
+    assert.equal(matchesProduct(french, {
+      marketplace_section: 'mida', title: 'Huile d’olive', description: 'Pressée à froid', origin_city: 'Nador',
+    }), true);
+    const arabic = normalizeFilters({ search: 'زيت الزيتون', section: 'mida' }, Money);
+    assert.equal(matchesProduct(arabic, { marketplace_section: 'mida', title: 'زَيْت الزَّيْتُون' }), true);
 
     await execute(db, 'INSERT INTO saved_product_searches (user_id, filters, filter_signature) VALUES (?, ?, ?)', [7, JSON.stringify(filters), signatureFor(filters)]);
     const delivered = [];

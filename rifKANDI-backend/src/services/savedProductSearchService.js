@@ -1,4 +1,5 @@
 const { all, run } = require('./bookingProtocolService');
+const { matchesSearch, matchesCity } = require('../utils/catalogSearch');
 
 const MAX_SAVED_SEARCHES_PER_USER = 20;
 const CONDITIONS = new Set(['new', 'used_as_new', 'joutiya']);
@@ -77,9 +78,8 @@ const matchesProduct = (filters, product) => {
   if (!filters || String(product.marketplace_section || 'products') !== filters.section) return false;
   if (filters.condition && product.condition !== filters.condition) return false;
   if (filters.category && String(product.category || '').toLowerCase() !== filters.category.toLowerCase()) return false;
-  if (filters.city && String(product.origin_city || '').trim().toLowerCase() !== filters.city.trim().toLowerCase()) return false;
-  const haystack = `${product.title || ''} ${product.description || ''}`.toLowerCase();
-  if (filters.search && !haystack.includes(filters.search.toLowerCase())) return false;
+  if (filters.city && !matchesCity(filters.city, product.origin_city)) return false;
+  if (filters.search && !matchesSearch(filters.search, product.title, product.description)) return false;
   if (filters.minPriceMinor !== null && Number(product.price_minor) < Number(filters.minPriceMinor)) return false;
   if (filters.maxPriceMinor !== null && Number(product.price_minor) > Number(filters.maxPriceMinor)) return false;
   if (filters.minRating !== null && Number(product.rating || 0) < Number(filters.minRating)) return false;

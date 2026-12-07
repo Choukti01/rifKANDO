@@ -8,6 +8,8 @@ import { getProducts } from '../../services/api';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
+import SearchNoMatch from '../../components/common/SearchNoMatch';
+import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
 import { useMidaI18n } from '../../i18n/midaI18n';
 
 const channelCategories = {
@@ -18,17 +20,21 @@ const channelCategories = {
 const MidaPage = () => {
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [search, setSearch] = useState(() => params.get('search') || '');
-  const [category, setCategory] = useState(() => params.get('category') || '');
+  const search = (params.get('search') || '').trim().slice(0, 120);
+  const category = params.get('category') || '';
   const channel = params.get('channel') === 'kitchen' ? 'kitchen' : 'market';
+  const [completedKey, setCompletedKey] = useState('');
+  const [retry, setRetry] = useState(0);
+  const searchKey = JSON.stringify([channel, category, search, retry]);
   const { mida, language } = useMidaI18n();
   const { isAuthenticated, user } = useAuth();
   const { addToCart } = useCart();
 
   const fetchItems = useCallback(async () => {
-    const response = await getProducts({ section: 'mida', food_channel: channel, search: search || undefined, category: category || undefined, limit: 48 });
+    const response = await getProducts({ section: 'mida', food_channel: channel, search: search || undefined, sortBy: search ? 'relevance' : undefined, category: category || undefined, limit: 48 });
     return response.data;
   }, [category, channel, search]);
 
@@ -40,7 +46,14 @@ const MidaPage = () => {
       setLoadError(false);
       try {
         const data = await fetchItems();
-        if (current) setItems(data.products || []);
+        if (!Array.isArray(data.products) || (search && !isValidCatalogSearchResponse(data))) {
+          throw new Error('Invalid Food Market response');
+        }
+        if (current) {
+          setItems(data.products);
+          setTotal(Number(data.pagination?.total));
+          setCompletedKey(searchKey);
+        }
       } catch (error) {
         console.error('Unable to load Food Market catalogue:', error);
         if (current) setLoadError(true);
@@ -49,22 +62,21 @@ const MidaPage = () => {
       }
     });
     return () => { current = false; };
-  }, [fetchItems]);
+  }, [fetchItems, search, searchKey]);
 
   const selectChannel = (next) => {
-    setCategory('');
-    setParams(next === 'market' ? {} : { channel: next });
+    setParams({ ...(next === 'market' ? {} : { channel: next }), ...(search && { search }) });
   };
   const applySearch = (event) => {
     event.preventDefault();
     const next = {};
     if (channel === 'kitchen') next.channel = 'kitchen';
-    if (search.trim()) next.search = search.trim();
+    const keyword = String(new FormData(event.currentTarget).get('search') || '').trim();
+    if (keyword) next.search = keyword;
     if (category) next.category = category;
     setParams(next);
   };
   const filterCategory = (next) => {
-    setCategory(next);
     const nextParams = {};
     if (channel === 'kitchen') nextParams.channel = 'kitchen';
     if (search.trim()) nextParams.search = search.trim();
@@ -79,8 +91,6 @@ const MidaPage = () => {
   };
   const money = (value) => Number(value || 0).toLocaleString(language === 'ar' ? 'ar-MA' : language === 'fr' ? 'fr-MA' : 'en-MA', { maximumFractionDigits: 2 });
 
-  if (loading) return <div className="container py-16"><LoadingSkeleton label={mida.name} /></div>;
-
   return <div className="mida-page">
     <section className="mida-hero"><div className="container">
       <div className="mida-hero__inner">
@@ -94,11 +104,13 @@ const MidaPage = () => {
         <button type="button" role="tab" aria-selected={channel === 'kitchen'} className={channel === 'kitchen' ? 'is-active' : ''} onClick={() => selectChannel('kitchen')}><CakeIcon aria-hidden="true" /><span><strong>{mida.kitchens}</strong><small>{mida.kitchensLead}</small></span></button>
       </div>
       <form className="mida-filters" onSubmit={applySearch}>
-        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={mida.search} aria-label={mida.search} />
+        <input key={search} name="search" type="search" dir="auto" maxLength={120} defaultValue={search} placeholder={mida.search} aria-label={mida.search} />
         <select value={category} onChange={(event) => filterCategory(event.target.value)} aria-label={mida.category}><option value="">{mida.all}</option>{channelCategories[channel].map((key) => <option key={key} value={key}>{mida.categories[key]}</option>)}</select>
         <button type="submit">{language === 'ar' ? 'بحث' : language === 'fr' ? 'Rechercher' : 'Search'}</button>
       </form>
-      {loadError ? <ServiceUnavailableState onRetry={() => window.location.reload()} /> : items.length === 0 ? <section className="mida-empty"><ShoppingCartIcon aria-hidden="true" /><h2>{mida.noListings}</h2><p>{mida.noListingsLead}</p><Link to="/seller/dashboard/food-market/add">{mida.add}</Link></section> : <div className="mida-grid">{items.map((item) => <article className="mida-card" key={item.id}>
+      {loadError ? <ServiceUnavailableState onRetry={() => setRetry(value => value + 1)} /> :
+        loading || completedKey !== searchKey ? <LoadingSkeleton label={mida.name} /> :
+        items.length === 0 ? (search && total === 0 ? <SearchNoMatch /> : <section className="mida-empty"><ShoppingCartIcon aria-hidden="true" /><h2>{mida.noListings}</h2><p>{mida.noListingsLead}</p><Link to="/seller/dashboard/food-market/add">{mida.add}</Link></section>) : <div className="mida-grid">{items.map((item) => <article className="mida-card" key={item.id}>
         <Link className="mida-card__media" to={`/product/${item.id}`}>{item.media?.[0] ? <MarketplaceImage source={item.media[0].media_url} alt={item.title} /> : <span>🍯</span>}<b>{item.food_channel === 'kitchen' ? mida.kitchens : mida.market}</b></Link>
         <div className="mida-card__body"><div className="mida-card__meta"><span>{mida.categories[item.category] || item.category}</span>{item.listing_city && <span><MapPinIcon aria-hidden="true" />{item.listing_city}</span>}</div><Link to={`/product/${item.id}`}><h2>{item.title}</h2></Link><p>{item.food_origin || item.origin_city}</p><div className="mida-card__price"><strong>{money(item.price)} MAD</strong><span>{mida.units[item.food_unit] || ''}</span></div><small>{mida.delivery}</small><button type="button" disabled={Number(item.stock) < 1 || Number(item.seller_id) === Number(user?.id)} onClick={() => addItem(item)}>{Number(item.stock) < 1 ? (language === 'ar' ? 'غير متوفر' : language === 'fr' ? 'Indisponible' : 'Out of stock') : mida.cod}</button></div>
       </article>)}</div>}

@@ -1083,7 +1083,7 @@ const validateProductQuery = validate((req) => {
       minPrice,
       maxPrice,
       minRating: query.minRating === undefined || query.minRating === '' ? undefined : money(Number(query.minRating), 'query.minRating', { min: 0, max: 5 }),
-      sortBy: query.sortBy === undefined || query.sortBy === '' ? 'newest' : enumValue(query.sortBy, 'query.sortBy', ['newest', 'price_asc', 'price_desc', 'rating', 'popular']),
+      sortBy: query.sortBy === undefined || query.sortBy === '' ? 'newest' : enumValue(query.sortBy, 'query.sortBy', ['newest', 'relevance', 'price_asc', 'price_desc', 'rating', 'popular']),
       condition: query.condition === undefined || query.condition === '' ? '' : enumValue(query.condition, 'query.condition', ['new', 'used_as_new', 'joutiya']),
       section: query.section === undefined || query.section === '' ? 'products' : enumValue(query.section, 'query.section', ['products', 'mida']),
       food_channel: query.food_channel === undefined || query.food_channel === '' ? '' : enumValue(query.food_channel, 'query.food_channel', ['market', 'kitchen']),

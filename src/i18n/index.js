@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { codPricing } from './codPricing';
+import { catalogDiscovery } from './catalogDiscovery';
 
 export const resources = {
   en: { translation: { common: { search: 'Search products, courses, services...', profile: 'My Profile', dashboard: 'Seller Dashboard', login: 'Continue with Google', logout: 'Logout', loading: 'Loading...', backToTop: 'Back to top ↑', allRightsReserved: 'All rights reserved.' }, nav: { products: 'Products', courses: 'Courses', services: 'Services', digital: 'Digital', bookings: 'Bookings', favorites: 'Favorites', cart: 'Cart', menu: 'Menu' }, footer: { kicker: 'ONE PLACE. MANY POSSIBILITIES.', description: 'Products, courses, services, Food Market, and FINDiT. One trusted marketplace built in Morocco for opportunity everywhere.', marketplace: 'Marketplace', sellers: 'For Sellers', support: 'Support', startSelling: 'Start Selling', sellerGuidelines: 'Seller Guidelines', pricing: 'Pricing', helpCenter: 'Help Center', contactUs: 'Contact Us', terms: 'Terms of Service', privacy: 'Privacy Policy', shop: 'Shop', learn: 'Learn', hire: 'Hire', book: 'Book' }, home: { welcome: 'Welcome to', description: 'Quality products, trusted professionals, and FINDit requests from Morocco to the world.', startShopping: 'Start Shopping', becomeSeller: 'Become a Seller', explore: 'Explore', categories: 'Categories', featured: 'Featured Items', viewAll: 'View All', ready: 'Ready to start selling?', join: 'Start selling with rifKANDO' } } },
@@ -1026,7 +1027,10 @@ const replaceFrenchFinditBrand = (value) => {
 replaceArabicFinditBrand(resources.ar.translation);
 replaceFrenchFinditBrand(resources.fr.translation);
 
-for (const [language, strings] of Object.entries(codPricing)) resources[language].translation.codPricing = strings;
+for (const language of ['en', 'fr', 'ar']) {
+  resources[language].translation.codPricing = codPricing[language];
+  resources[language].translation.catalogDiscovery = catalogDiscovery[language];
+}
 const supportedLanguages = ['en', 'fr', 'ar'];
 const savedLanguage = localStorage.getItem('rifkando_language');
 const initialLanguage = supportedLanguages.includes(savedLanguage) ? savedLanguage : 'en';

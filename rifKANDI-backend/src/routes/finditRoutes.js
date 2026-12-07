@@ -6,6 +6,7 @@ const WalletService = require('../services/walletService');
 const { calculateCommissionMinor } = require('../services/commissionPolicyService');
 const { all, get, run } = require('../services/bookingProtocolService');
 const { createPaginationMetadata, getPagination } = require('../utils/pagination');
+const { buildSearchFilter, buildCityFilter } = require('../utils/catalogSearch');
 
 // FINDit requests stay open until their buyer cancels one or accepts an offer.
 // The column remains in the database temporarily for cross-database backwards
@@ -186,16 +187,18 @@ const createFindItRoutes = ({
       let whereClause = "r.status = 'active'";
       const params = [];
       if (search) {
-        whereClause += ' AND (r.title LIKE ? OR r.description LIKE ?)';
-        params.push(`%${search}%`, `%${search}%`);
+        const filter = buildSearchFilter("COALESCE(r.title, '') || ' ' || COALESCE(r.description, '')", search, db.dialect);
+        whereClause += ' AND ' + filter.sql;
+        params.push(...filter.values);
       }
       if (category) {
         whereClause += ' AND r.category = ?';
         params.push(category);
       }
       if (city) {
-        whereClause += ' AND LOWER(TRIM(r.city)) = LOWER(TRIM(?))';
-        params.push(city);
+        const filter = buildCityFilter('r.city', city, db.dialect);
+        whereClause += ' AND ' + filter.sql;
+        params.push(...filter.values);
       }
       const orderBy = {
         budget_asc: 'ORDER BY r.budget_max_minor ASC, r.created_at DESC',
@@ -208,7 +211,7 @@ const createFindItRoutes = ({
       );
       const requests = await all(db, `${requestSelect}
         WHERE ${whereClause}
-        ${orderBy}
+        ${orderBy}, r.id DESC
         LIMIT ? OFFSET ?`, [...params, limit, offset]);
       const results = await Promise.all(requests.map((request) => attachMedia(db, request)));
       res.set('Cache-Control', 'private, max-age=30');

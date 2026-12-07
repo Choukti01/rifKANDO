@@ -11,6 +11,8 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
+import SearchNoMatch from '../../components/common/SearchNoMatch';
+import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
 import { featuredMarketplaceCities, marketplaceCities } from '../../constants/marketplaceLocations';
 import { BellAlertIcon, BookmarkIcon, TrashIcon } from '@heroicons/react/24/outline';
 
@@ -34,6 +36,7 @@ const ProductsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [completedCatalogKey, setCompletedCatalogKey] = useState('');
   const [searchInput, setSearchInput] = useState(() => urlSearchParams.get('search') || '');
   const [cityInput, setCityInput] = useState(() => urlSearchParams.get('city') || '');
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -41,6 +44,7 @@ const ProductsPage = () => {
   const [retryKey, setRetryKey] = useState(0);
   const [savedSearches, setSavedSearches] = useState([]);
   const [savingSearch, setSavingSearch] = useState(false);
+  const catalogKey = JSON.stringify([activeCondition, searchTerm, selectedCategory, city, minPrice, maxPrice, minRating, sortBy, currentPage, retryKey]);
 
   const categories = ['electronics', 'fashion', 'handicrafts', 'books', 'home'];
 
@@ -117,10 +121,14 @@ const ProductsPage = () => {
       try {
         const data = await fetchProducts();
         if (!isCurrent) return;
+        if (!Array.isArray(data.products) || (searchTerm && !isValidCatalogSearchResponse(data))) {
+          throw new Error('Invalid catalog response');
+        }
 
-        setProducts(data.products || []);
+        setProducts(data.products);
         setTotalPages(data.pagination?.totalPages || 1);
         setTotalProducts(data.pagination?.total || 0);
+        setCompletedCatalogKey(catalogKey);
       } catch (error) {
         if (!isCurrent) return;
 
@@ -136,7 +144,7 @@ const ProductsPage = () => {
     return () => {
       isCurrent = false;
     };
-  }, [fetchProducts, retryKey]);
+  }, [catalogKey, fetchProducts, searchTerm]);
 
   const loadSavedSearches = useCallback(async () => {
     if (!isAuthenticated) {
@@ -273,7 +281,7 @@ const ProductsPage = () => {
 
         <div className="filters-bar">
           <form className="product-search-form" onSubmit={applySearch}>
-            <input type="search" placeholder={t('products.searchPlaceholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="product-search-input" aria-label={t('products.search')} />
+            <input type="search" dir="auto" maxLength={120} placeholder={t('products.searchPlaceholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="product-search-input" aria-label={t('products.search')} />
             <button type="submit" className="product-search-btn">{t('products.search')}</button>
           </form>
           <div className="filter-toolbar">
@@ -299,6 +307,7 @@ const ProductsPage = () => {
               </select>
               <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }} className="filter-select" aria-label={t('products.sort')}>
                 <option value="newest">{t('products.sortNewest')}</option>
+                <option value="relevance">{t('catalogDiscovery.relevance')}</option>
                 <option value="price_asc">{t('products.sortPriceAsc')}</option>
                 <option value="price_desc">{t('products.sortPriceDesc')}</option>
                 <option value="rating">{t('products.sortRating')}</option>
@@ -350,7 +359,9 @@ const ProductsPage = () => {
           </section>
         </div>
 
-        {loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> : <div className="products-grid">
+        {loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
+          currentPage === 1 && searchTerm && completedCatalogKey === catalogKey && products.length === 0 && Number(totalProducts) === 0
+            ? <SearchNoMatch /> : <div className="products-grid">
           {products.map(product => {
               const productPrice = Number(product.price || 0);
               const isOwnListing = Number(product.seller_id) === Number(user?.id);

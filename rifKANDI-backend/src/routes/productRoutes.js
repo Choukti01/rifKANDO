@@ -9,6 +9,7 @@ const {
   notifyMatchingProductSearches,
 } = require('../services/savedProductSearchService');
 const { all, get, run, withTransaction } = require('../services/bookingProtocolService');
+const { buildSearchFilter, buildTitleRelevance, buildCityFilter } = require('../utils/catalogSearch');
 
 /**
  * Active product domain routes.
@@ -227,16 +228,18 @@ const createProductRoutes = ({
       params.push(foodChannel);
     }
     if (search) {
-      whereClause += ' AND (p.title LIKE ? OR p.description LIKE ?)';
-      params.push(`%${search}%`, `%${search}%`);
+      const filter = buildSearchFilter("COALESCE(p.title, '') || ' ' || COALESCE(p.description, '')", search, db.dialect);
+      whereClause += ' AND ' + filter.sql;
+      params.push(...filter.values);
     }
     if (category) {
       whereClause += ' AND p.category = ?';
       params.push(category);
     }
     if (city) {
-      whereClause += " AND LOWER(TRIM(COALESCE(NULLIF(p.origin_city, ''), u.city, ''))) = LOWER(TRIM(?))";
-      params.push(city);
+      const filter = buildCityFilter("COALESCE(NULLIF(TRIM(p.origin_city), ''), u.city, '')", city, db.dialect);
+      whereClause += ' AND ' + filter.sql;
+      params.push(...filter.values);
     }
     if (minPrice !== null) {
       whereClause += ' AND p.price_minor >= ?';
@@ -251,12 +254,14 @@ const createProductRoutes = ({
       params.push(minRating);
     }
 
-    const orderBy = {
-      price_asc: 'ORDER BY p.price_minor ASC',
-      price_desc: 'ORDER BY p.price_minor DESC',
-      rating: 'ORDER BY p.rating DESC',
-      popular: 'ORDER BY p.sold DESC',
-    }[sortBy] || 'ORDER BY p.created_at DESC';
+    const relevance = sortBy === 'relevance' ? buildTitleRelevance('p.title', search, db.dialect) : { sql: '', values: [] };
+    const sort = {
+      price_asc: 'p.price_minor ASC',
+      price_desc: 'p.price_minor DESC',
+      rating: 'p.rating DESC',
+      popular: 'p.sold DESC',
+    }[sortBy] || 'p.created_at DESC';
+    const orderBy = `ORDER BY ${relevance.sql}${sort}, p.id DESC`;
 
     db.get(
       `SELECT COUNT(*) as total FROM products p JOIN users u ON p.seller_id = u.id WHERE ${whereClause}`,
@@ -275,7 +280,7 @@ const createProductRoutes = ({
            WHERE ${whereClause}
            ${orderBy}
            LIMIT ? OFFSET ?`,
-          [...params, limit, offset],
+          [...params, ...relevance.values, limit, offset],
           (productsError, products) => {
             if (productsError) return res.status(500).json({ error: productsError.message });
             attachMedia(products, (productsWithMedia) => attachSellerTrust(productsWithMedia, (productsWithTrust) => res.json({
