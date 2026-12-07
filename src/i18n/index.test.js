@@ -18,6 +18,14 @@ describe('rifKANDO localization startup integrity', () => {
     }
   });
 
+  it.each([
+    ['en', 'One marketplace built for opportunity everywhere'],
+    ['fr', 'Une seule place de marché pour créer des opportunités partout'],
+    ['ar', 'سوق واحد يفتح باب الفرص في كل مكان'],
+  ])('uses the homepage tagline in %s', (lng, tagline) => {
+    expect(i18n.t('home.valueStatement', { lng, fallbackLng: false })).toBe(tagline);
+  });
+
   it('keeps the complete FINDit interface translated and branded per language', () => {
     const requiredFindItAreas = ['public', 'form', 'buyer', 'seller', 'status'];
 

@@ -21,15 +21,15 @@ delete resources.fr.translation.nav.bookings;
 resources.ar.translation.nav.findit = 'FINDit';
 resources.ar.translation.nav.mida = 'المأكولات';
 delete resources.ar.translation.nav.bookings;
-resources.en.translation.home.valueStatement = 'Quality products, trusted professionals, and FINDit requests, connecting Morocco to the world.';
+resources.en.translation.home.valueStatement = 'One marketplace built for opportunity everywhere';
 resources.fr.translation.home.headline = 'Achetez. Trouvez. Engagez. Progressez.';
 resources.fr.translation.home.headlineLead = 'Achetez. Trouvez. Engagez.';
 resources.fr.translation.home.headlineAccent = 'Progressez.';
-resources.fr.translation.home.valueStatement = 'Des produits de qualité, des professionnels de confiance et des demandes FINDit, du Maroc vers le monde.';
+resources.fr.translation.home.valueStatement = 'Une seule place de marché pour créer des opportunités partout';
 resources.ar.translation.home.headline = 'اشترِ. اعثر. اطلب خدمة. تقدّم.';
 resources.ar.translation.home.headlineLead = 'اشترِ. اعثر. اطلب خدمة.';
 resources.ar.translation.home.headlineAccent = 'تقدّم.';
-resources.ar.translation.home.valueStatement = 'منتجات موثوقة، ومحترفون موثوقون، وطلبات اعثر عليها، نربط المغرب بالعالم.';
+resources.ar.translation.home.valueStatement = 'سوق واحد يفتح باب الفرص في كل مكان';
 
 Object.assign(resources.en.translation, {
   courseMarketplace: {
@@ -365,7 +365,6 @@ Object.assign(resources.ar.translation.home, {
   headline: '\u0627\u0634\u062a\u0631\u0650. \u062a\u0639\u0644\u0651\u0645. \u0627\u0637\u0644\u0628 \u062e\u062f\u0645\u0629. \u062a\u0642\u062f\u0651\u0645.',
   headlineLead: '\u0627\u0634\u062a\u0631\u0650. \u062a\u0639\u0644\u0651\u0645. \u0627\u0637\u0644\u0628 \u062e\u062f\u0645\u0629.',
   headlineAccent: '\u062a\u0642\u062f\u0651\u0645.',
-  valueStatement: '\u0645\u0646\u062a\u062c\u0627\u062a \u0645\u0648\u062b\u0648\u0642\u0629\u060c \u0648\u062f\u0648\u0631\u0627\u062a \u0639\u0645\u0644\u064a\u0629\u060c \u0648\u0645\u062d\u062a\u0631\u0641\u0648\u0646 \u0645\u0648\u062b\u0648\u0642\u0648\u0646\u060c \u0648\u0623\u062f\u0648\u0627\u062a \u0631\u0642\u0645\u064a\u0629\u060c \u0648\u0637\u0644\u0628\u0627\u062a FINDit\u060c \u0646\u0631\u0628\u0637 \u0627\u0644\u0645\u063a\u0631\u0628 \u0628\u0627\u0644\u0639\u0627\u0644\u0645.',
 });
 
 Object.assign(resources.ar.translation.findit, {
@@ -481,9 +480,6 @@ Object.assign(resources.ar.translation, {
 Object.assign(resources.en.translation.common, { search: 'Search products...' });
 Object.assign(resources.fr.translation.common, { search: 'Rechercher des produits...' });
 Object.assign(resources.ar.translation.common, { search: '\u0627\u0628\u062d\u062b \u0639\u0646 \u0645\u0646\u062a\u062c\u0627\u062a...' });
-Object.assign(resources.en.translation.home, { valueStatement: 'Products, courses, services, Food Market, and FINDiT. One trusted marketplace built in Morocco for opportunity everywhere.' });
-Object.assign(resources.fr.translation.home, { valueStatement: 'Produits, cours, services, Marché alimentaire et FINDit : une marketplace de confiance, née au Maroc pour créer des opportunités partout.' });
-Object.assign(resources.ar.translation.home, { valueStatement: '\u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u062f\u0648\u0631\u0627\u062a \u0648\u0627\u0644\u062e\u062f\u0645\u0627\u062a \u0648\u0633\u0648\u0642 \u0627\u0644\u0645\u0623\u0643\u0648\u0644\u0627\u062a \u0648FINDit \u2014 \u0633\u0648\u0642 \u0645\u0648\u062b\u0648\u0642 \u0648\u0627\u062d\u062f\u060c \u0645\u0646 \u0627\u0644\u0645\u063a\u0631\u0628 \u0644\u0641\u0631\u0635 \u0641\u064a \u0643\u0644 \u0645\u0643\u0627\u0646.' });
 
 Object.assign(resources.en.translation, {
   availability: {
