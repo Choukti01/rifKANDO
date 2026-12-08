@@ -145,6 +145,47 @@ test('public contact and legal pages use the rifKANDO mailbox', async ({ page })
   }
 });
 
+test('Help Center answers in three languages and keeps private questions off the network', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const privateMarker = 'local-only-776512';
+  const leaks = [];
+  page.on('request', request => {
+    if (request.url().includes(privateMarker) || request.postData()?.includes(privateMarker)) leaks.push(request.url());
+  });
+  await visit(page, '/help');
+  const assistant = page.locator('.ask-rifkando');
+  const answer = assistant.getByRole('status');
+  const input = assistant.getByRole('searchbox');
+  await expect(assistant.getByRole('heading', { name: 'Ask rifKANDO' })).toBeVisible();
+  await assistant.getByRole('button', { name: 'Track an order' }).click();
+  await expect(answer.getByRole('link')).toHaveAttribute('href', '/orders');
+
+  const menu = page.locator('.mobile-menu-btn');
+  await menu.click();
+  await page.locator('#mobile-navigation .language-switcher button').filter({ hasText: /^FR$/ }).click();
+  await menu.click();
+  await expect(assistant.getByRole('heading', { name: 'Interrogez rifKANDO' })).toBeVisible();
+  await input.fill('Quels sont les frais de livraison ?');
+  await input.press('Enter');
+  await expect(answer).toContainText('Paiement à la livraison');
+
+  await menu.click();
+  await page.locator('#mobile-navigation .language-switcher button').filter({ hasText: /^العربية$/ }).click();
+  await menu.click();
+  await expect(assistant).toHaveAttribute('dir', 'rtl');
+  await input.fill('كيف أستعمل جدها؟');
+  await input.press('Enter');
+  await expect(answer.getByRole('link')).toHaveAttribute('href', '/findit');
+  await expect(answer).toContainText('انشر طلبًا');
+  await input.fill(privateMarker);
+  await input.press('Enter');
+  await expect(answer.getByRole('link')).toHaveAttribute('href', '/contact');
+  await expect(assistant.locator('a[href="mailto:team@rifkando.com"]')).toBeVisible();
+  await expect(assistant).not.toContainText(privateMarker);
+  expect(leaks).toEqual([]);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('unauthenticated visitors cannot enter checkout', async ({ page }) => {
   await visit(page, '/checkout');
 
