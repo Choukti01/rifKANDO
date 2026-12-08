@@ -145,6 +145,53 @@ test('public contact and legal pages use the rifKANDO mailbox', async ({ page })
   }
 });
 
+test('homepage guidance works before catalog data and opens Thunderbolt only on request', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  let widgetRequests = 0;
+  let widgetReferrer;
+  let releaseProducts;
+  const pendingProducts = new Promise(resolve => { releaseProducts = resolve; });
+  await page.route('**/api/products**', async route => {
+    await pendingProducts;
+    await route.fulfill({ json: { products: [], pagination: { total: 0, totalPages: 1 } } });
+  });
+  await page.route('https://widget.thunderbolt.com/widget/**', async route => {
+    widgetRequests += 1;
+    widgetReferrer = (await route.request().allHeaders()).referer;
+    await route.fulfill({ contentType: 'text/html', body: '<h1>Thunderbolt chat fixture</h1>' });
+  });
+  try {
+    await visit(page, '/');
+    const guide = page.locator('.rifkando-welcome-guide');
+    await expect(guide.getByRole('heading', { name: 'New to rifKANDO?' })).toBeVisible();
+    await expect(guide.getByRole('link', { name: 'Browse products' })).toHaveAttribute('href', '/products');
+    await expect(guide.getByRole('link', { name: 'Request an item' })).toHaveAttribute('href', '/findit');
+    await expect(guide.getByRole('link', { name: 'Start selling' })).toHaveAttribute('href', '/choose-seller-type');
+    await expect(guide.locator('iframe')).toHaveCount(0);
+    expect(widgetRequests).toBe(0);
+
+    const menu = page.locator('.mobile-menu-btn');
+    await menu.click();
+    await page.locator('#mobile-navigation .language-switcher button').filter({ hasText: /^العربية$/ }).click();
+    await menu.click();
+    await expect(guide.getByRole('heading', { name: 'جديد على rifKANDO؟' })).toBeVisible();
+    await expect(guide.getByRole('link', { name: 'احصل على المساعدة بلغتك' })).toHaveAttribute('href', '/help');
+    await guide.getByRole('button', { name: 'تحدّث مع المساعد بالإنجليزية' }).click();
+    const frame = guide.locator('iframe');
+    await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
+    await expect(frame.contentFrame().getByRole('heading', { name: 'Thunderbolt chat fixture' })).toBeVisible();
+    const fallback = guide.getByRole('link', { name: 'افتح Thunderbolt في علامة تبويب جديدة' });
+    await expect(fallback).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(widgetRequests).toBe(1);
+    expect(widgetReferrer).toBeUndefined();
+    await guide.getByRole('button', { name: 'أغلق المحادثة' }).click();
+    await expect(frame).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    releaseProducts();
+  }
+});
+
 test('Help Center answers in three languages and keeps private questions off the network', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   const privateMarker = 'local-only-776512';

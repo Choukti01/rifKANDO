@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../../config/supportContact'
 import { assistantCopy, helpAnswers, matchHelpQuestion, MAX_QUESTION_LENGTH, QUICK_TOPICS } from './askRifkandoContent'
+import ThunderboltChat from './ThunderboltChat'
 import './askRifkando.css'
 
 export default function AskRifkando() {
@@ -52,6 +53,7 @@ export default function AskRifkando() {
         ))}
       </div>
       <p className="ask-rifkando__contact">{copy.contact}: <a href={SUPPORT_MAILTO} dir="ltr">{SUPPORT_EMAIL}</a></p>
+      <ThunderboltChat />
     </section>
   )
 }
