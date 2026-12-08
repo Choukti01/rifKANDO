@@ -6,7 +6,6 @@ import MediaGallery from '../../components/MediaGallery';
 import { getImageUrl } from '../../utils/imageUtils';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
-import WelcomeGuide from '../../components/help/WelcomeGuide';
 import { useTranslation } from 'react-i18next';
 import { useMidaI18n } from '../../i18n/midaI18n';
 
@@ -137,6 +136,15 @@ const HomePage = () => {
     return item.media && item.media.length > 0;
   };
 
+  if (loading) {
+    return (
+      <div className="container text-center py-16">
+        <div className="spinner"></div>
+        <p>{t('common.loading')}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="home-page">
       {/* Hero Section */}
@@ -158,14 +166,6 @@ const HomePage = () => {
         </div>
       </section>
 
-      <WelcomeGuide />
-
-      {loading ? (
-        <div className="container text-center py-16" role="status">
-          <div className="spinner" aria-hidden="true"></div>
-          <p>{t('common.loading')}</p>
-        </div>
-      ) : <>
       {hasUnavailableLiveData && (
         <section className="section home-service-status">
           <div className="container"><ServiceUnavailableState compact onRetry={retryHomeData} /></div>
@@ -283,8 +283,6 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-
-      </>}
 
       {/* CTA Section */}
       <section className="cta-section">
