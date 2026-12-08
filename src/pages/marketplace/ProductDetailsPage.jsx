@@ -419,24 +419,9 @@ const ProductDetails = ({ id }) => {
               {product.condition === 'joutiya' && <span className="badge joutiya">{t('productForm.conditionOptions.joutiya')}</span>}
               {(!product.condition || product.condition === 'new') && <span className="badge new">{t('productForm.conditionOptions.new')}</span>}
             </div>
-            <h1>{product.title}</h1>
-            <div className="product-meta">
-              <div className="product-rating">
-                <StarIcon className="star-icon" />
-                <span>{averageRating}</span>
-                <span className="review-count">({t('productDetails.reviews', { count: totalReviews })})</span>
-              </div>
-              <div className="product-seller">
-                {t('productDetails.soldBy')} <Link to={`/profile/${product.seller_id}`} className="seller-link">{product.seller_name || t('products.unknownSeller')}</Link>
-              </div>
-            </div>
-            {(sellerCity || sellerSince) && <div className="seller-trust-meta">
-              {sellerCity && <span>{t('productDetails.trust.sellerCity', { city: sellerCity })}</span>}
-              {sellerSince && <span>{t('productDetails.trust.sellerSince', { date: sellerSince })}</span>}
-            </div>}
-            <SellerTrustSummary trust={product.seller_trust} />
+            <h1><bdi>{product.title}</bdi></h1>
             <div className="product-purchase-panel">
-              <div className="product-price"><span className="price-label">{t('products.price')}</span><span className="current-price">{formatAmount(productPrice)} MAD</span>{product.old_price && <span className="old-price">{formatAmount(product.old_price)} MAD</span>}</div>
+              <div className="product-price"><span className="price-label">{t('products.price')}</span><span className="current-price"><bdi>{formatAmount(productPrice)} MAD</bdi></span>{Number(product.old_price) > productPrice && <span className="old-price"><bdi>{formatAmount(product.old_price)} MAD</bdi></span>}</div>
               <div className="cod-price-breakdown" aria-label={t('products.codBreakdown')}>
                 <span><span>{t('products.itemPrice')}</span><strong>{formatAmount(productPrice)} MAD</strong></span>
                 <span><span>{t('products.delivery')}</span><strong>{t('products.deliveryQuotedAfterOrder')}</strong></span>
@@ -464,6 +449,23 @@ const ProductDetails = ({ id }) => {
                 <button type="button" className="favorite-btn" onClick={handleFavorite} aria-label={isFav ? t('productDetails.favoriteRemove') : t('productDetails.favoriteAdd')} aria-pressed={isFav}><HeartIcon className={`heart-icon ${isFav ? 'text-red-500 fill-current' : ''}`} /></button>
               </div>
               <p className="purchase-note">{isJoutiya ? t('products.offerDeliveryNote') : t('products.itemPayNote', { item: `${formatAmount(productPrice)} MAD` })}</p>
+              <div className="product-seller-card">
+                <div className="product-meta">
+                  <div className="product-seller">
+                    {t('productDetails.soldBy')} <Link to={`/profile/${product.seller_id}`} className="seller-link"><bdi>{product.seller_name || t('products.unknownSeller')}</bdi></Link>
+                  </div>
+                  <div className="product-rating">
+                    <StarIcon className="star-icon" aria-hidden="true" />
+                    {totalReviews > 0 && <span>{averageRating}</span>}
+                    <span className="review-count">{t('productDetails.reviews', { count: totalReviews })}</span>
+                  </div>
+                </div>
+                {(sellerCity || sellerSince) && <div className="seller-trust-meta">
+                  {sellerCity && <span>{t('productDetails.trust.sellerCity', { city: sellerCity })}</span>}
+                  {sellerSince && <span>{t('productDetails.trust.sellerSince', { date: sellerSince })}</span>}
+                </div>}
+                <SellerTrustSummary trust={product.seller_trust} compact />
+              </div>
               {!isOwnListing && <button type="button" className="report-listing-btn" onClick={() => isAuthenticated ? setShowReportModal(true) : toast.error(t('productDetails.reportSignIn'))}><FlagIcon aria-hidden="true" /> {t('productDetails.report.title')}</button>}
               <div className="product-shipping">
                 {product.origin_city && <div className="shipping-item"><TruckIcon className="shipping-icon" /><span>{t('productDetails.shipping.shipsFrom', { city: product.origin_city })}</span></div>}

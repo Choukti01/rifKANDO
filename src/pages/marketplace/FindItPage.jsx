@@ -243,6 +243,7 @@ const FindItPage = () => {
                         source={request.media[0].media_url}
                         alt={request.title}
                         className="findit-request-image"
+                        loading="lazy"
                       />
                     ) : (
                       <div className="findit-request-image findit-image-fallback"><CameraIcon aria-hidden="true" /></div>
@@ -255,8 +256,8 @@ const FindItPage = () => {
                       <span>{t('findit.public.openUntilClosed')}</span>
                       <span>{t('findit.public.offer', { count: request.offer_count })}</span>
                     </div>
-                    <h3>{request.title}</h3>
-                    <p>{request.description}</p>
+                    <h3><bdi>{request.title}</bdi></h3>
+                    <p dir="auto">{request.description}</p>
                     <div className="findit-request-facts">
                       <span><MapPinIcon aria-hidden="true" /> {request.city}</span>
                       <span><TagIcon aria-hidden="true" /> {request.budget_max > 0 ? t('findit.public.budgetUpTo', { amount: formatMoney(request.budget_max) }) : t('findit.public.budgetOpen')}</span>

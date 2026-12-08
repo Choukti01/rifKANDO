@@ -12,6 +12,7 @@ export const resources = {
 resources.en.translation.home.headline = 'Buy. Find. Hire. Grow.';
 resources.en.translation.home.headlineLead = 'Buy. Find. Hire.';
 resources.en.translation.home.headlineAccent = 'Grow.';
+Object.assign(resources.en.translation.home, { tryFindit: 'Looking for something? Try FINDiT', viewListing: 'View listing', exploreSection: 'Explore this section' });
 resources.en.translation.nav.findit = 'FINDit';
 resources.en.translation.nav.mida = 'Food Market';
 delete resources.en.translation.nav.bookings;
@@ -25,10 +26,12 @@ resources.en.translation.home.valueStatement = 'One marketplace built for opport
 resources.fr.translation.home.headline = 'Achetez. Trouvez. Engagez. Progressez.';
 resources.fr.translation.home.headlineLead = 'Achetez. Trouvez. Engagez.';
 resources.fr.translation.home.headlineAccent = 'Progressez.';
+Object.assign(resources.fr.translation.home, { tryFindit: 'Vous cherchez un article ? Essayez FINDit', viewListing: 'Voir l’annonce', exploreSection: 'Explorer cette rubrique' });
 resources.fr.translation.home.valueStatement = 'Une seule place de marché pour créer des opportunités partout';
 resources.ar.translation.home.headline = 'اشترِ. اعثر. اطلب خدمة. تقدّم.';
 resources.ar.translation.home.headlineLead = 'اشترِ. اعثر. اطلب خدمة.';
 resources.ar.translation.home.headlineAccent = 'تقدّم.';
+Object.assign(resources.ar.translation.home, { tryFindit: 'تبحث عن شيء؟ جرّب جدها', viewListing: 'عرض الإعلان', exploreSection: 'استكشف هذا القسم' });
 resources.ar.translation.home.valueStatement = 'سوق واحد يفتح باب الفرص في كل مكان';
 
 Object.assign(resources.en.translation, {
@@ -359,12 +362,6 @@ Object.assign(resources.ar.translation.nav, {
   favorites: '\u0627\u0644\u0645\u0641\u0636\u0644\u0629',
   cart: '\u0627\u0644\u0633\u0644\u0629',
   menu: '\u0627\u0644\u0642\u0627\u0626\u0645\u0629',
-});
-
-Object.assign(resources.ar.translation.home, {
-  headline: '\u0627\u0634\u062a\u0631\u0650. \u062a\u0639\u0644\u0651\u0645. \u0627\u0637\u0644\u0628 \u062e\u062f\u0645\u0629. \u062a\u0642\u062f\u0651\u0645.',
-  headlineLead: '\u0627\u0634\u062a\u0631\u0650. \u062a\u0639\u0644\u0651\u0645. \u0627\u0637\u0644\u0628 \u062e\u062f\u0645\u0629.',
-  headlineAccent: '\u062a\u0642\u062f\u0651\u0645.',
 });
 
 Object.assign(resources.ar.translation.findit, {

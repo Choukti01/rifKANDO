@@ -136,15 +136,6 @@ const HomePage = () => {
     return item.media && item.media.length > 0;
   };
 
-  if (loading) {
-    return (
-      <div className="container text-center py-16">
-        <div className="spinner"></div>
-        <p>{t('common.loading')}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="home-page">
       {/* Hero Section */}
@@ -162,18 +153,21 @@ const HomePage = () => {
               <Link to="/products" className="btn btn-primary btn-large">{t('home.startShopping')}</Link>
               <Link to="/choose-seller-type" className="btn btn-outline btn-large">{t('home.becomeSeller')}</Link>
             </div>
+            <Link to="/findit" className="home-findit-link">
+              <MagnifyingGlassIcon aria-hidden="true" /> {t('home.tryFindit')}
+            </Link>
           </div>
         </div>
       </section>
 
-      {hasUnavailableLiveData && (
+      {!loading && hasUnavailableLiveData && (
         <section className="section home-service-status">
           <div className="container"><ServiceUnavailableState compact onRetry={retryHomeData} /></div>
         </section>
       )}
 
       {/* Categories Section */}
-      <section className="section">
+      <section className="section home-categories">
         <div className="container">
           <h2 className="section-title">
             {t('home.explore')} <span>{t('home.categories')}</span>
@@ -183,12 +177,12 @@ const HomePage = () => {
               const Icon = cat.icon;
               return (
                 <Link key={cat.name} to={cat.path} className="category-card">
-                  <div className="category-icon" style={{ backgroundColor: cat.color }}>
+                  <div className="category-icon">
                     <Icon className="category-icon-svg" />
                   </div>
                   <h3 className="category-name">{cat.name}</h3>
                   <p className={`category-count ${cat.underDevelopment ? 'category-count-coming' : ''}`}>
-                    {cat.underDevelopment ? t('launch.shortLabel') : cat.available === false || !Number.isFinite(cat.count) ? t('availability.liveData') : `${cat.count.toLocaleString(countLocale)} ${cat.countLabel || (cat.count === 1 ? t('availability.item') : t('availability.items'))}`}
+                    {loading || (cat.available && cat.count === 0) ? t('home.exploreSection') : cat.underDevelopment ? t('launch.shortLabel') : cat.available === false || !Number.isFinite(cat.count) ? t('availability.liveData') : `${cat.count.toLocaleString(countLocale)} ${cat.countLabel || (cat.count === 1 ? t('availability.item') : t('availability.items'))}`}
                   </p>
                 </Link>
               )
@@ -198,7 +192,7 @@ const HomePage = () => {
       </section>
 
       {/* Featured Section */}
-      <section className="section bg-gray-50">
+      {(loading || !productDataAvailable || featuredItems.length > 0) && <section className="section bg-gray-50 home-featured">
         <div className="container">
           <div className="featured-header">
             <h2 className="featured-title">{t('home.featured')}</h2>
@@ -206,7 +200,9 @@ const HomePage = () => {
               {t('home.viewAll')} <ArrowRightIcon className="view-all-icon" />
             </Link>
           </div>
-          {productDataAvailable ? (
+          {loading ? (
+            <p className="home-featured-loading" role="status">{t('common.loading')}</p>
+          ) : productDataAvailable ? (
             <div className="featured-grid">
               {featuredItems.map(item => {
               const itemImage = getItemImage(item);
@@ -218,6 +214,15 @@ const HomePage = () => {
                   <div 
                     className="card-image" 
                     onClick={() => itemHasMedia && setGalleryItem(item)}
+                    role={itemHasMedia ? 'button' : undefined}
+                    tabIndex={itemHasMedia ? 0 : undefined}
+                    aria-label={itemHasMedia ? t('products.viewMedia', { title: item.title }) : undefined}
+                    onKeyDown={(event) => {
+                      if (itemHasMedia && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        setGalleryItem(item);
+                      }
+                    }}
                     style={{ cursor: itemHasMedia ? 'pointer' : 'default' }}
                   >
                     {isImageUrl ? (
@@ -233,24 +238,24 @@ const HomePage = () => {
                   </div>
                   <div className="card-content">
                     <div className="card-type-badge">
-                      {item.type}
+                      {t('nav.products')}
                     </div>
-                    <h3 className="card-title">{item.title}</h3>
+                    <h3 className="card-title"><Link to={getItemUrl(item)}><bdi>{item.title}</bdi></Link></h3>
                     <p className="card-seller">
-                      {item.seller_name || item.provider_name || item.instructor_name || 'Seller'}
+                      <bdi>{item.seller_name || item.provider_name || item.instructor_name || t('products.unknownSeller')}</bdi>
                     </p>
                     <div className="card-price-row">
                       <div>
-                        <span className="card-price">{item.price} MAD</span>
-                        {item.old_price && (
-                          <span className="card-old-price">{item.old_price} MAD</span>
+                        <span className="card-price"><bdi>{Number(item.price).toLocaleString(countLocale)} MAD</bdi></span>
+                        {Number(item.old_price) > Number(item.price) && (
+                          <span className="card-old-price"><bdi>{Number(item.old_price).toLocaleString(countLocale)} MAD</bdi></span>
                         )}
                       </div>
                       <div className="card-rating">
                         ★ {item.rating || 0}
                       </div>
                     </div>
-                    <Link to={getItemUrl(item)} className="btn btn-primary btn-sm btn-block">View Details</Link>
+                    <Link to={getItemUrl(item)} className="btn btn-primary btn-sm btn-block">{t('home.viewListing')}</Link>
                   </div>
                 </div>
               );
@@ -258,14 +263,14 @@ const HomePage = () => {
             </div>
           ) : <ServiceUnavailableState compact onRetry={retryHomeData} />}
         </div>
-      </section>
+      </section>}
 
       {/* Stats Section */}
-      <section className="stats-section">
+      {!loading && <section className="stats-section">
         <div className="container">
           <div className="stats-grid">
             <div className="stat-item">
-              <div className="stat-number">{productDataAvailable ? stats.productsCount : '—'}</div>
+              <div className="stat-number">{productDataAvailable ? stats.productsCount.toLocaleString(countLocale) : null}</div>
               <div className="stat-label">{productDataAvailable ? t('availability.productsAvailable') : t('availability.liveData')}</div>
             </div>
             <div className="stat-item">
@@ -273,7 +278,7 @@ const HomePage = () => {
               <div className="stat-label">{t('availability.paymentAtDelivery')}</div>
             </div>
             <div className="stat-item">
-              <div className="stat-number">{finditDataAvailable ? stats.finditRequestsCount : '—'}</div>
+              <div className="stat-number">{finditDataAvailable ? stats.finditRequestsCount.toLocaleString(countLocale) : null}</div>
               <div className="stat-label">{finditDataAvailable ? t('availability.openRequests') : t('availability.liveData')}</div>
             </div>
             <div className="stat-item">
@@ -282,7 +287,7 @@ const HomePage = () => {
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* CTA Section */}
       <section className="cta-section">

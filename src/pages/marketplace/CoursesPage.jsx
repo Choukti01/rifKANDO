@@ -81,7 +81,7 @@ const CoursesPage = () => {
 
         <div className="courses-grid">
           {courses.length === 0 ? (
-            <p className="text-center col-span-full">{t('courseMarketplace.empty')}</p>
+            <p className="course-empty-state">{t('courseMarketplace.empty')}</p>
           ) : (
             courses.map(course => {
               // Get primary image from media array
@@ -114,7 +114,9 @@ const CoursesPage = () => {
                     {primaryMedia ? (
                       <>
                         {primaryMedia.media_type === 'video' && <div className="video-badge">🎬 {t('courseMarketplace.video')}</div>}
-                        <MarketplaceImage source={primaryMedia.media_url} alt={course.title} />
+                        {primaryMedia.media_type === 'video' ? (
+                          <MarketplaceImage source={course.media.find(item => item.media_type === 'image')?.media_url} alt={course.title} loading="lazy" />
+                        ) : <MarketplaceImage source={primaryMedia.media_url} alt={course.title} loading="lazy" />}
                         {course.media.length > 1 && (
                           <div className="media-count">{t('courseMarketplace.mediaCount', { count: course.media.length })}</div>
                         )}
@@ -126,7 +128,7 @@ const CoursesPage = () => {
                   
                   {/* Course title */}
                   <Link to={`/course/${course.id}`}>
-                    <h3>{course.title}</h3>
+                    <h3><bdi>{course.title}</bdi></h3>
                   </Link>
                   
                   {/* Instructor name */}
@@ -143,7 +145,7 @@ const CoursesPage = () => {
                   
                   <div className="course-price">
                     <span className="current-price">{Number(course.price || 0).toLocaleString(locale)} MAD</span>
-                    {course.old_price && <span className="old-price">{Number(course.old_price).toLocaleString(locale)} MAD</span>}
+                    {Number(course.old_price) > Number(course.price) && <span className="old-price">{Number(course.old_price).toLocaleString(locale)} MAD</span>}
                   </div>
                   <Link to={`/course/${course.id}`} className="listing-card-action">{t('courseMarketplace.explore')}</Link>
                 </div>

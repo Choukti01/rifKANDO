@@ -7,6 +7,7 @@ import "./styles/globals.css";
 import "./styles/mobileUx.css";
 import "./styles/brandPolish.css";
 import "./styles/brandWaves.css";
+import "./styles/marketplacePolish.css";
 
 const application = (
   <AppErrorBoundary>

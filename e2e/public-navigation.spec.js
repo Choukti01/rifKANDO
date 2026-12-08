@@ -63,6 +63,108 @@ test('public catalogue navigation renders the products page', async ({ page }) =
   await expect(usedAsNew).toHaveClass(/active/);
 });
 
+for (const [locale, width, height] of [['en', 360, 780], ['ar', 390, 844], ['fr', 820, 1180], ['en', 1440, 900]]) {
+  test(`marketplace layout stays usable at ${width}px in ${locale}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(language => localStorage.setItem('rifkando_language', language), locale);
+    const product = { id: 7, title: 'منتج rifKANDO mobile fixture with a longer listing title', price: 80, old_price: 80, stock: 4, condition: 'new', seller_id: 22, media: [] };
+    const catalogRequests = [];
+    await page.route('**/api/products**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/api/products/7') return route.fulfill({ json: { product } });
+      if (url.pathname === '/api/products/7/reviews') return route.fulfill({ json: { reviews: [] } });
+      catalogRequests.push(Object.fromEntries(url.searchParams));
+      return route.fulfill({ json: { products: [product], pagination: { total: 1, totalPages: 1 } } });
+    });
+    const assertFits = async () => {
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    };
+
+    await visit(page, '/');
+    await expect(page.locator('.home-page .hero-title')).toBeVisible();
+    if (locale === 'ar') await expect(page.locator('.hero-title')).toContainText('اعثر');
+    await expect(page.locator('.home-findit-link')).toHaveAttribute('href', '/findit');
+    await expect(page.locator('.home-page .featured-grid .card')).toBeVisible();
+    await assertFits();
+
+    await visit(page, '/products');
+    const card = page.locator('.product-card').first();
+    await expect(card).toBeVisible();
+    await expect(card.locator('.old-price')).toHaveCount(0);
+    expect((await card.boundingBox()).y).toBeLessThan(height);
+    const filters = page.locator('.filters-toggle');
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#product-filter-fields')).toBeHidden();
+    await filters.click();
+    const city = page.locator('#product-filter-fields input[list]');
+    await city.fill('Nador');
+    await city.press('Enter');
+    await expect.poll(() => catalogRequests.some(params => params.city === 'Nador')).toBe(true);
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
+    await expect(city).toHaveValue('Nador');
+    await expect(card).toBeVisible();
+    await assertFits();
+
+    await visit(page, '/product/7');
+    await expect(page.locator('.product-info h1')).toContainText(product.title);
+    const price = page.locator('.product-purchase-panel .current-price');
+    await expect(page.locator('.product-purchase-panel .old-price')).toHaveCount(0);
+    const seller = page.locator('.product-seller-card');
+    expect((await price.boundingBox()).y).toBeLessThan((await seller.boundingBox()).y);
+    await page.locator('.quantity-selector button').last().click();
+    await expect(page.locator('.quantity-value')).toHaveText('2');
+    if (width < 640) await expect(page.locator('.mobile-purchase-bar button')).toBeVisible();
+    await assertFits();
+
+    const publicPages = [['/findit', '.findit-page'], ['/services', '.services-marketplace-page'], ['/courses', '.courses-page'], ['/food-market', '.mida-page'], ['/help', '.help-page']];
+    if (width < 640) publicPages.push(['/contact', '.contact-page-redesign'], ['/pricing', '.fees-page'], ['/terms', '.terms-page'], ['/privacy', '.privacy-page'], ['/seller-guidelines', '.seller-guide-page']);
+    for (const [path, section] of publicPages) {
+      await visit(page, path);
+      await expect(page.locator(`${section} h1`)).toBeVisible();
+      await assertFits();
+    }
+  });
+}
+
+test('mobile users can save and remove a search beside the product results', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route('**/api/auth/session', route => route.fulfill({ json: {
+    authenticated: true, csrfToken: 'test-only', user: { id: 17, name: 'Test Buyer', role: 'buyer' },
+  } }));
+  await page.route('**/api/products**', route => route.fulfill({ json: {
+    success: true, products: [{ id: 7, title: 'Test lamp', price: 80, stock: 2 }],
+    pagination: { total: 1, totalPages: 1 },
+  } }));
+  let saved;
+  let removed = false;
+  await page.route('**/api/product-searches', route => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { searches: [] } });
+    saved = route.request().postDataJSON();
+    return route.fulfill({ json: { search: { id: 71, filters: saved.filters } } });
+  });
+  await page.route('**/api/product-searches/71', route => {
+    removed = route.request().method() === 'DELETE';
+    return route.fulfill({ json: { success: true } });
+  });
+  await visit(page, '/products');
+  const toolbar = page.locator('.catalog-results-toolbar');
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Save this search' })).toHaveCount(0);
+  const search = page.locator('.product-search-input');
+  await search.fill('lamp');
+  await search.press('Enter');
+  await toolbar.getByRole('button', { name: 'Save this search' }).click();
+  const list = page.locator('.saved-search-panel');
+  await expect(list).toBeVisible();
+  expect(saved).toMatchObject({ filters: { search: 'lamp', section: 'products' } });
+  await list.locator('summary').click();
+  await expect(list.getByText('lamp', { exact: true })).toBeVisible();
+  await list.getByRole('button', { name: 'Remove saved search' }).click();
+  await expect(list).toHaveCount(0);
+  expect(removed).toBe(true);
+});
+
 test('global search uses server pagination and offers FINDit only for a valid zero-result response', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const requests = [];

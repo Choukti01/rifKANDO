@@ -39,7 +39,7 @@ const ProductsPage = () => {
   const [completedCatalogKey, setCompletedCatalogKey] = useState('');
   const [searchInput, setSearchInput] = useState(() => urlSearchParams.get('search') || '');
   const [cityInput, setCityInput] = useState(() => urlSearchParams.get('city') || '');
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
   const [savedSearches, setSavedSearches] = useState([]);
@@ -228,12 +228,13 @@ const ProductsPage = () => {
 
   const savedSearchLabel = (filters = {}) => {
     const parts = [];
+    const hasValue = (value) => value != null && String(value).trim() !== '';
     if (filters.search) parts.push(filters.search);
     if (filters.category) parts.push(categoryLabel(filters.category));
     if (filters.city) parts.push(filters.city);
-    if (filters.minPriceMinor !== null && filters.minPriceMinor !== undefined) parts.push(`${t('products.from')} ${formatAmount(Number(filters.minPriceMinor) / 100)} MAD`);
-    if (filters.maxPriceMinor !== null && filters.maxPriceMinor !== undefined) parts.push(`${t('products.upTo')} ${formatAmount(Number(filters.maxPriceMinor) / 100)} MAD`);
-    if (filters.minRating !== null && filters.minRating !== undefined) parts.push(t('products.ratingAndUp', { rating: filters.minRating }));
+    if (hasValue(filters.minPriceMinor)) parts.push(`${t('products.from')} ${formatAmount(Number(filters.minPriceMinor) / 100)} MAD`);
+    if (hasValue(filters.maxPriceMinor)) parts.push(`${t('products.upTo')} ${formatAmount(Number(filters.maxPriceMinor) / 100)} MAD`);
+    if (hasValue(filters.minRating)) parts.push(t('products.ratingAndUp', { rating: filters.minRating }));
     return parts.join(' · ') || t('products.savedSearch.search');
   };
 
@@ -247,7 +248,7 @@ const ProductsPage = () => {
     setMaxPrice('');
     setMinRating('');
     setCurrentPage(1);
-    setShowMobileFilters(false);
+    setShowFilters(false);
   };
 
   const applySearch = (event) => {
@@ -263,7 +264,7 @@ const ProductsPage = () => {
     setCurrentPage(1);
   };
 
-  if (loading) return <div className="container py-16"><LoadingSkeleton label={t('products.loading')} /></div>;
+  const catalogPending = loading || (!loadError && completedCatalogKey !== catalogKey);
 
   return (
     <div className="products-page">
@@ -274,29 +275,29 @@ const ProductsPage = () => {
         </div>
 
         <div className="condition-tabs">
-          <button className={`tab-btn ${activeCondition === 'new' ? 'active' : ''}`} onClick={() => { setActiveCondition('new'); setCurrentPage(1); }}>{t('products.conditions.new')}</button>
-          <button className={`tab-btn ${activeCondition === 'used_as_new' ? 'active' : ''}`} onClick={() => { setActiveCondition('used_as_new'); setCurrentPage(1); }}>{t('products.conditions.usedAsNew')}</button>
-          <button className={`tab-btn ${activeCondition === 'joutiya' ? 'active' : ''}`} onClick={() => { setActiveCondition('joutiya'); setCurrentPage(1); }}>{t('products.conditions.joutiya')}</button>
+          <button type="button" aria-pressed={activeCondition === 'new'} className={`tab-btn ${activeCondition === 'new' ? 'active' : ''}`} onClick={() => { setActiveCondition('new'); setCurrentPage(1); }}>{t('products.conditions.new')}</button>
+          <button type="button" aria-pressed={activeCondition === 'used_as_new'} className={`tab-btn ${activeCondition === 'used_as_new' ? 'active' : ''}`} onClick={() => { setActiveCondition('used_as_new'); setCurrentPage(1); }}>{t('products.conditions.usedAsNew')}</button>
+          <button type="button" aria-pressed={activeCondition === 'joutiya'} className={`tab-btn ${activeCondition === 'joutiya' ? 'active' : ''}`} onClick={() => { setActiveCondition('joutiya'); setCurrentPage(1); }}>{t('products.conditions.joutiya')}</button>
         </div>
 
         <div className="filters-bar">
-          <form className="product-search-form" onSubmit={applySearch}>
+          <form id="product-search-form" className="product-search-form" onSubmit={applySearch}>
             <input type="search" dir="auto" maxLength={120} placeholder={t('products.searchPlaceholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="product-search-input" aria-label={t('products.search')} />
             <button type="submit" className="product-search-btn">{t('products.search')}</button>
           </form>
           <div className="filter-toolbar">
-            <button type="button" className="filters-toggle" onClick={() => setShowMobileFilters((isOpen) => !isOpen)} aria-controls="product-filter-fields" aria-expanded={showMobileFilters}>
+            <button type="button" className="filters-toggle" onClick={() => setShowFilters((isOpen) => !isOpen)} aria-controls="product-filter-fields" aria-expanded={showFilters}>
               {t('products.filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </button>
             {hasActiveFilters && <button type="button" className="clear-filters-btn" onClick={clearFilters}>{t('products.clearFilters')}</button>}
           </div>
-          <div id="product-filter-fields" className={`filter-fields ${showMobileFilters ? 'filter-fields-open' : ''}`}>
+          <div id="product-filter-fields" className="filter-fields" hidden={!showFilters}>
             <div className="filters">
               <select value={selectedCategory} onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }} className="filter-select" aria-label={t('products.category')}>
                 <option value="">{t('products.allCategories')}</option>
                 {categories.map(cat => <option key={cat} value={cat}>{categoryLabel(cat)}</option>)}
               </select>
-              <input type="text" list="marketplace-city-options" maxLength="100" placeholder={t('products.cityPlaceholder')} value={cityInput} onChange={(e) => setCityInput(e.target.value)} className="filter-select" aria-label={t('products.city')} />
+              <input type="text" form="product-search-form" list="marketplace-city-options" maxLength="100" placeholder={t('products.cityPlaceholder')} value={cityInput} onChange={(e) => setCityInput(e.target.value)} className="filter-select" aria-label={t('products.city')} />
               <input type="number" min="0" placeholder={t('products.minPrice')} value={minPrice} onChange={(e) => { setMinPrice(e.target.value); setCurrentPage(1); }} className="price-input" aria-label={t('products.minPrice')} />
               <input type="number" min="0" placeholder={t('products.maxPrice')} value={maxPrice} onChange={(e) => { setMaxPrice(e.target.value); setCurrentPage(1); }} className="price-input" aria-label={t('products.maxPrice')} />
               <select value={minRating} onChange={(e) => { setMinRating(e.target.value); setCurrentPage(1); }} className="filter-select" aria-label={t('products.minRating')}>
@@ -314,13 +315,13 @@ const ProductsPage = () => {
                 <option value="popular">{t('products.sortPopular')}</option>
               </select>
             </div>
-          </div>
-          <div className="location-shortcuts" aria-label={t('products.browseByCity')}>
+            <div className="location-shortcuts" aria-label={t('products.browseByCity')}>
             <span>{t('products.browseByCity')}</span>
             <div>
               {featuredMarketplaceCities.map((featuredCity) => (
-                <button key={featuredCity} type="button" className={city === featuredCity ? 'is-active' : ''} onClick={() => selectCity(featuredCity)}>{featuredCity}</button>
+                <button key={featuredCity} type="button" aria-pressed={city === featuredCity} className={city === featuredCity ? 'is-active' : ''} onClick={() => selectCity(featuredCity)}><bdi>{featuredCity}</bdi></button>
               ))}
+            </div>
             </div>
           </div>
           <datalist id="marketplace-city-options">
@@ -329,24 +330,24 @@ const ProductsPage = () => {
           {hasActiveFilters && (
             <div className="active-filters" aria-label={t('products.activeFilters')}>
               {searchTerm && <button type="button" className="filter-chip" onClick={() => { setSearchInput(''); setSearchTerm(''); setCurrentPage(1); }}>{t('products.search')}: {searchTerm} <span aria-hidden="true">×</span></button>}
-              {selectedCategory && <button type="button" className="filter-chip" onClick={() => { setSelectedCategory(''); setCurrentPage(1); }}>{selectedCategory} <span aria-hidden="true">×</span></button>}
+              {selectedCategory && <button type="button" className="filter-chip" onClick={() => { setSelectedCategory(''); setCurrentPage(1); }}>{categoryLabel(selectedCategory)} <span aria-hidden="true">×</span></button>}
               {city && <button type="button" className="filter-chip" onClick={() => { setCityInput(''); setCity(''); setCurrentPage(1); }}>{t('products.city')}: {city} <span aria-hidden="true">×</span></button>}
               {minPrice && <button type="button" className="filter-chip" onClick={() => { setMinPrice(''); setCurrentPage(1); }}>{t('products.from')} {minPrice} MAD <span aria-hidden="true">×</span></button>}
               {maxPrice && <button type="button" className="filter-chip" onClick={() => { setMaxPrice(''); setCurrentPage(1); }}>{t('products.upTo')} {maxPrice} MAD <span aria-hidden="true">×</span></button>}
               {minRating && <button type="button" className="filter-chip" onClick={() => { setMinRating(''); setCurrentPage(1); }}>{t('products.ratingAndUp', { rating: minRating })} <span aria-hidden="true">×</span></button>}
             </div>
           )}
-          {!loadError && <div className="results-count" aria-live="polite">{t('products.results', { count: totalProducts, filters: hasActiveFilters ? ` ${t('products.withFilters', { count: activeFilterCount })}` : '' })}</div>}
-          <section className="saved-search-panel" aria-labelledby="saved-product-searches-title">
-            <div>
-              <span className="saved-search-panel__eyebrow"><BellAlertIcon aria-hidden="true" /> {t('products.savedSearch.eyebrow')}</span>
-              <h2 id="saved-product-searches-title">{t('products.savedSearch.title')}</h2>
-              <p>{t('products.savedSearch.lead')}</p>
-            </div>
-            <button type="button" className="saved-search-panel__save" disabled={!canSaveCurrentSearch || savingSearch} onClick={saveCurrentSearch}>
+        </div>
+        {!catalogPending && !loadError && <div className="catalog-results-toolbar">
+          <div className="results-count" aria-live="polite">{t('products.results', { count: totalProducts, filters: hasActiveFilters ? ` ${t('products.withFilters', { count: activeFilterCount })}` : '' })}</div>
+          {canSaveCurrentSearch && <button type="button" className="saved-search-panel__save" disabled={savingSearch} onClick={saveCurrentSearch}>
               <BookmarkIcon aria-hidden="true" /> {savingSearch ? t('products.savedSearch.saving') : t('products.savedSearch.save')}
-            </button>
-            {isAuthenticated && savedSearches.length > 0 && (
+          </button>}
+        </div>}
+
+        {isAuthenticated && savedSearches.length > 0 && (
+          <details className="saved-search-panel">
+            <summary><BellAlertIcon aria-hidden="true" /> {t('products.savedSearch.yours')} ({savedSearches.length})</summary>
               <ul className="saved-search-list" aria-label={t('products.savedSearch.yours')}>
                 {savedSearches.map((saved) => (
                   <li key={saved.id}>
@@ -355,11 +356,11 @@ const ProductsPage = () => {
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        </div>
+          </details>
+        )}
 
-        {loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
+        {catalogPending ? <LoadingSkeleton label={t('products.loading')} /> :
+          loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
           currentPage === 1 && searchTerm && completedCatalogKey === catalogKey && products.length === 0 && Number(totalProducts) === 0
             ? <SearchNoMatch /> : <div className="products-grid">
           {products.map((product, index) => {
@@ -399,16 +400,16 @@ const ProductsPage = () => {
                   )}
                   <div className="condition-badge">{conditionLabels[product.condition] || t('products.conditions.new')}</div>
                 </div>
-                <Link to={`/product/${product.id}`}><h3>{product.title}</h3></Link>
+                <Link to={`/product/${product.id}`}><h3><bdi>{product.title}</bdi></h3></Link>
                 <p>
-                  {t('products.by')} <Link to={`/profile/${product.seller_id}`} className="seller-link">{product.seller_name || t('products.unknownSeller')}</Link>
+                  {t('products.by')} <Link to={`/profile/${product.seller_id}`} className="seller-link"><bdi>{product.seller_name || t('products.unknownSeller')}</bdi></Link>
                 </p>
                 <SellerTrustSummary trust={product.seller_trust} compact />
                 {product.listing_city && <p className="product-location">{t('products.fromCity', { city: product.listing_city })}</p>}
                 <div className="product-rating">⭐ {product.rating || 0} ({t('products.reviewCount', { count: product.review_count ?? product.reviews_count ?? 0 })})</div>
                 <div className="product-price">
                   <span className="current-price">{formatAmount(productPrice)} MAD</span>
-                  {product.old_price && <span className="old-price">{formatAmount(product.old_price)} MAD</span>}
+                  {Number(product.old_price) > productPrice && <span className="old-price">{formatAmount(product.old_price)} MAD</span>}
                 </div>
                 <div className="product-cod-summary">
                   <span>{t('products.delivery')}: <strong>{t('products.deliveryQuotedAfterOrder')}</strong></span>
@@ -428,7 +429,7 @@ const ProductsPage = () => {
           })}
         </div>}
 
-        {!loadError && totalPages > 1 && (
+        {!catalogPending && !loadError && totalPages > 1 && (
           <div className="pagination">
             <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} className="page-btn">← {t('products.previous')}</button>
             <span className="page-info">{t('products.pageOf', { current: currentPage, total: totalPages })}</span>
@@ -445,7 +446,6 @@ const ProductsPage = () => {
       )}
 
       <style>{`
-        /* keep your existing styles unchanged */
         .products-page { padding: 2rem 0; min-height: calc(100vh - 80px); }
         .products-header { text-align: center; margin-bottom: 2rem; }
         .condition-tabs { display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; }
@@ -455,10 +455,6 @@ const ProductsPage = () => {
         .filters-bar { background: white; border-radius: 1rem; padding: 1rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .products-page .product-search-form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
         .saved-search-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.85rem 1rem; align-items: center; margin-top: 1rem; padding: 1rem; border: 1px solid rgba(78, 177, 235, 0.24); border-radius: 0.9rem; background: linear-gradient(135deg, rgba(227, 247, 255, 0.78), rgba(255,255,255,0.96)); }
-        .saved-search-panel__eyebrow { display: inline-flex; align-items: center; gap: 0.35rem; color: #146a98; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-        .saved-search-panel__eyebrow svg { width: 1rem; height: 1rem; }
-        .saved-search-panel h2 { margin: 0.18rem 0; font-size: 1rem; color: #0c3653; }
-        .saved-search-panel p { margin: 0; color: #496576; font-size: 0.82rem; line-height: 1.45; }
         .saved-search-panel__save { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border: 0; border-radius: 999px; padding: 0.65rem 0.9rem; background: #087fb8; color: #fff; font-weight: 750; cursor: pointer; white-space: nowrap; }
         .saved-search-panel__save:hover:not(:disabled) { background: #056895; }
         .saved-search-panel__save:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -528,12 +524,8 @@ const ProductsPage = () => {
           .condition-tabs .tab-btn { flex: 1; min-height: 44px; padding: 0.5rem; font-size: 0.8rem; }
           .location-shortcuts { align-items: flex-start; flex-direction: column; }
           .filters-toggle { display: inline-flex; align-items: center; }
-          .filter-fields { display: none; }
-          .filter-fields.filter-fields-open { display: block; }
           .filters { flex-direction: column; }
           .filter-select, .price-input { width: 100%; min-height: 44px; }
-          .saved-search-panel { grid-template-columns: 1fr; }
-          .saved-search-panel__save { width: 100%; }
           .filter-verified { margin-bottom: 0.5rem; }
           .results-count { text-align: left; }
         }
