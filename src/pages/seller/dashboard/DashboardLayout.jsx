@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import { SellerWorkspaceGuide } from '../../../components/onboarding/Guide';
 import { 
   HomeIcon, ShoppingBagIcon, AcademicCapIcon,
   WrenchScrewdriverIcon, CurrencyDollarIcon, Cog6ToothIcon, 
@@ -195,6 +196,7 @@ const DashboardLayout = () => {
       {/* Main Content */}
       <main className="dashboard-main">
         <div className="dashboard-content">
+          <SellerWorkspaceGuide sellerType={user?.sellerType} />
           <Outlet />
         </div>
       </main>

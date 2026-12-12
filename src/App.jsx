@@ -82,6 +82,8 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 
 // Context Providers
 import { AuthProvider } from './contexts/AuthContext'
+import GuideProvider from './components/onboarding/GuideProvider'
+import { WelcomeGuide } from './components/onboarding/Guide'
 import { CartProvider } from './contexts/CartContext'
 import { FavoritesProvider } from './contexts/FavoritesContext'
 
@@ -150,6 +152,7 @@ function AppContent() {
 
   return (
       <AuthProvider>
+        <GuideProvider>
         <CartProvider>
           <FavoritesProvider>
             <LocalizedBrand><div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -158,6 +161,7 @@ function AppContent() {
               {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
                 {!isWorkspaceRoute && <WaveDivider className="app-header-wave" tone="soft" />}
+                <WelcomeGuide />
                 <PageTransition key={transitionKey}>
                     <Suspense fallback={<PageLoadingFallback />}>
                     <Routes location={location}>
@@ -376,6 +380,7 @@ function AppContent() {
             />
           </FavoritesProvider>
         </CartProvider>
+        </GuideProvider>
       </AuthProvider>
   )
 }

@@ -9,9 +9,12 @@ import { useTranslation } from 'react-i18next';
 import useAuth from '../../../hooks/useAuth';
 import useListingComposer from '../../../hooks/useListingComposer';
 import { ListingDraftGuide, ListingPreview, ListingPublished } from '../../../components/common/ListingLaunch';
+import { GuideHint } from '../../../components/onboarding/Guide';
+import { useGuideListingCreated } from '../../../components/onboarding/guideStore';
 
 const defaults = { title: '', description: '', price: '', old_price: '', category: 'electronics', stock: '', condition: 'new', origin_city: '', preparation_days: '1' };
 const AddProductForm = ({ userId }) => {
+  const guideListingCreated = useGuideListingCreated();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
@@ -67,6 +70,7 @@ const AddProductForm = ({ userId }) => {
       if (response.data.success) {
         toast.success(t('productForm.created'));
         complete({ id: response.data.product?.id, title });
+        guideListingCreated();
       } else showError(t('productForm.createFailed'));
     } catch (error) {
       console.error('Error creating product:', error);
@@ -90,6 +94,7 @@ const AddProductForm = ({ userId }) => {
     <div className="add-product">
       <h2>{t('productForm.addTitle')}</h2>
       <ListingDraftGuide draftState={draftState} detailsReady={quality.checks.details && quality.checks.city && hasValidPrice && formData.stock !== '' && Number.isInteger(Number(formData.stock)) && Number(formData.stock) >= 0} photosReady={quality.checks.cover && quality.checks.photos} />
+      <GuideHint step="sell_create" next="advance" button="reviewStep" target="guide-product-review" />
       <form onSubmit={handleSubmit} className="product-form">
         <div className="form-group">
           <label htmlFor="new-product-title">{t('productForm.title')} *</label>
@@ -223,6 +228,7 @@ const AddProductForm = ({ userId }) => {
         </div>
 
         <ListingQualityChecklist formData={formData} media={media} />
+        <GuideHint step="sell_preview" id="guide-product-review" />
         <ListingPreview form={formData} media={media} uploading={uploading} facts={[t(`productForm.conditionOptions.${formData.condition}`)]} />
         {errorMessage && <p className="listing-launch" role="alert">{errorMessage}</p>}
 

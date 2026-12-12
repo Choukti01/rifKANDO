@@ -12,6 +12,7 @@ import MarketplaceImage from '../../components/common/MarketplaceImage';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import SearchNoMatch from '../../components/common/SearchNoMatch';
+import { GuideHint } from '../../components/onboarding/Guide';
 import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
 import { featuredMarketplaceCities, marketplaceCities } from '../../constants/marketplaceLocations';
 import { BellAlertIcon, BookmarkIcon, PlayIcon, TrashIcon } from '@heroicons/react/24/outline';
@@ -281,6 +282,7 @@ const ProductsPage = () => {
         </div>
 
         <div className="filters-bar">
+          <GuideHint step="explore_search" next="advance" button="findListing" target="guide-product-results" />
           <form id="product-search-form" className="product-search-form" onSubmit={applySearch}>
             <input type="search" dir="auto" maxLength={120} placeholder={t('products.searchPlaceholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="product-search-input" aria-label={t('products.search')} />
             <button type="submit" className="product-search-btn">{t('products.search')}</button>
@@ -359,6 +361,7 @@ const ProductsPage = () => {
           </details>
         )}
 
+        {!catalogPending && !loadError && products.length > 0 && <GuideHint step="explore_listing" id="guide-product-results" />}
         {catalogPending ? <LoadingSkeleton label={t('products.loading')} /> :
           loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
           currentPage === 1 && searchTerm && completedCatalogKey === catalogKey && products.length === 0 && Number(totalProducts) === 0

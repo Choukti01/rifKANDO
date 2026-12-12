@@ -4,6 +4,7 @@ import { CheckIcon, PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@he
 import toast from 'react-hot-toast';
 import api from '../../../services/api';
 import { ServiceLocalized } from '../../../i18n/serviceI18n';
+import { GuideHint } from '../../../components/onboarding/Guide';
 
 const emptyPackage = { name: '', price: '', delivery_time: '3 days', revisions: '1', features: '' };
 const featureLines = (features) => String(features || '').split('\n').map((item) => item.trim()).filter(Boolean);
@@ -101,6 +102,7 @@ const PackagesManager = () => {
       <button type="button" onClick={() => openEditor()}><PlusIcon aria-hidden="true" />Add package</button>
     </header>
 
+    <GuideHint step="sell_manage" next="advance" button="done" title="serviceNext" description="serviceAfter" />
     <section className="service-packages-guidance">
       <div><strong>Keep options simple</strong><p>Create one clear package for each level of work. Every package needs a price, timeline, revisions, and included results.</p></div>
       <div><strong>Set expectations</strong><p>Clients see these details before requesting your service. Avoid vague names such as “basic” without explaining the scope.</p></div>

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useAuth from '../../hooks/useAuth';
+import { GuideHint } from '../../components/onboarding/Guide';
+import { useGuide } from '../../components/onboarding/guideStore';
 import { ShoppingBagIcon, AcademicCapIcon, WrenchScrewdriverIcon, ShoppingCartIcon, CheckIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 
 const workspacePath = (sellerType) => (
@@ -17,6 +19,7 @@ const SellerTypePage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { user, updateSellerType } = useAuth();
+  const guide = useGuide();
 
   const sellerTypes = [
     { id: 'product', title: localize('Product Seller', 'بائع منتجات'), icon: ShoppingBagIcon, description: localize('Sell physical products with inventory and COD order management.', 'بع منتجات مادية مع إدارة المخزون وطلبات الدفع عند الاستلام.'), features: [localize('Inventory', 'المخزون'), localize('COD orders', 'طلبات الدفع عند الاستلام'), localize('Shipping details', 'تفاصيل التوصيل')], available: true },
@@ -39,6 +42,7 @@ const SellerTypePage = () => {
     setLoading(true);
     const result = await updateSellerType(selectedType.id);
     if (result.success) {
+      if (guide.progress?.step === 'sell_setup') void guide.save({ action: 'advance', step: 'sell_setup' });
       navigate(workspacePath(selectedType.id), { replace: true });
     }
     setLoading(false);
@@ -52,6 +56,7 @@ const SellerTypePage = () => {
           <h1>{localize('Choose your selling workspace', 'اختر مساحة عمل البيع')}</h1>
           <p>{localize('Select the primary way you want to sell. Your dashboard will open with the tools that fit this model.', 'اختر الطريقة الأساسية التي تريد البيع بها. ستفتح لوحة التحكم بالأدوات المناسبة لهذا النموذج.')}</p>
         </div>
+        <GuideHint step="sell_setup" />
         <div className="seller-type-grid" role="radiogroup" aria-label={localize('Choose a seller type', 'اختر نوع البائع')}>
           {sellerTypes.map(type => {
             const Icon = type.icon;

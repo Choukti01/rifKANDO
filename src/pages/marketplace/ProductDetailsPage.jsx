@@ -15,6 +15,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 import SeoHead from '../../components/seo/SeoHead';
 import { SEO_ORIGIN as seoOrigin } from '../../components/seo/seoConfig';
 import { useMidaI18n } from '../../i18n/midaI18n';
+import { GuideHint } from '../../components/onboarding/Guide';
 
 const ProductDetailsPage = () => {
   const { id } = useParams();
@@ -449,6 +450,7 @@ const ProductDetails = ({ id }) => {
                 <button type="button" className="favorite-btn" onClick={handleFavorite} aria-label={isFav ? t('productDetails.favoriteRemove') : t('productDetails.favoriteAdd')} aria-pressed={isFav}><HeartIcon className={`heart-icon ${isFav ? 'text-red-500 fill-current' : ''}`} /></button>
               </div>
               <p className="purchase-note">{isJoutiya ? t('products.offerDeliveryNote') : t('products.itemPayNote', { item: `${formatAmount(productPrice)} MAD` })}</p>
+              <GuideHint step="explore_listing" alternateStep="explore_search" next="viewed_listing" button="done" />
               <div className="product-seller-card">
                 <div className="product-meta">
                   <div className="product-seller">

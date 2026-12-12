@@ -7,6 +7,8 @@ import { useMidaI18n } from '../../../i18n/midaI18n';
 import useAuth from '../../../hooks/useAuth';
 import useListingComposer from '../../../hooks/useListingComposer';
 import { ListingDraftGuide, ListingPreview, ListingPublished } from '../../../components/common/ListingLaunch';
+import { GuideHint } from '../../../components/onboarding/Guide';
+import { useGuideListingCreated } from '../../../components/onboarding/guideStore';
 
 const categories = { market: ['produce', 'oil_olives', 'honey_bees', 'dairy_eggs', 'pantry', 'spices_herbs'], kitchen: ['meals', 'bakery_sweets', 'drinks', 'catering'] };
 const units = ['kg', 'g', 'litre', 'ml', 'jar', 'bottle', 'basket', 'piece', 'portion', 'tray'];
@@ -14,6 +16,7 @@ const storage = ['fresh', 'ambient', 'refrigerated', 'frozen'];
 
 const defaults = { title: '', description: '', price: '', stock: '', origin_city: '', preparation_days: '1', food_channel: 'market', category: 'produce', food_unit: 'kg', food_origin: '', food_storage: 'fresh', ingredients: '', allergen_notes: '', pickup_available: false, food_confirmed: false };
 const AddMidaForm = ({ userId }) => {
+  const guideListingCreated = useGuideListingCreated();
   const { mida, language } = useMidaI18n();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
@@ -46,7 +49,7 @@ const AddMidaForm = ({ userId }) => {
     setSaving(true);
     try {
       const response = await api.post('/products', { title, description, price, stock, category: form.category, condition: 'new', origin_city: origin, preparation_days: Number(form.preparation_days), marketplace_section: 'mida', food_channel: form.food_channel, food_unit: form.food_unit, food_origin: foodOrigin, food_storage: form.food_storage, ingredients: form.ingredients.trim(), allergen_notes: form.allergen_notes.trim(), pickup_available: form.pickup_available, media: media.map(({ url, type }) => ({ url, type })) });
-      if (response.data.success) { toast.success(mida.created); complete({ id: response.data.product?.id, title }); }
+      if (response.data.success) { toast.success(mida.created); complete({ id: response.data.product?.id, title }); guideListingCreated(); }
       else showError(publishFailed);
     } catch (error) { const field = error.response?.data?.fields?.[0]; showError(field ? `${field.field}: ${field.message}` : (error.response?.data?.error || publishFailed)); } finally { submitting.current = false; setSaving(false); }
   };
@@ -56,10 +59,12 @@ const AddMidaForm = ({ userId }) => {
     Number(form.stock) >= 0 && (form.food_channel !== 'kitchen' || form.ingredients.trim().length >= 2) && form.food_confirmed;
   return <div className="mida-editor"><div className="mida-editor__hero"><span>{mida.name}</span><h2>{mida.createTitle}</h2><p>{mida.createLead}</p></div>
     <ListingDraftGuide draftState={draftState} detailsReady={detailsReady} photosReady={media[0]?.type === 'image'} />
+    <GuideHint step="sell_create" next="advance" button="reviewStep" target="guide-food-review" />
     <form onSubmit={submit} className="mida-editor__form">
     <fieldset><legend>{mida.channel}</legend><div className="mida-choice-grid"><label className={form.food_channel === 'market' ? 'selected' : ''}><input type="radio" name="food_channel" value="market" checked={form.food_channel === 'market'} onChange={change} /><strong>{mida.market}</strong><small>{mida.marketLead}</small></label><label className={form.food_channel === 'kitchen' ? 'selected' : ''}><input type="radio" name="food_channel" value="kitchen" checked={form.food_channel === 'kitchen'} onChange={change} /><strong>{mida.kitchens}</strong><small>{mida.kitchensLead}</small></label></div></fieldset>
     <div className="mida-fields"><label>{language === 'ar' ? 'اسم الإعلان' : language === 'fr' ? 'Titre de l’annonce' : 'Listing title'}<input required name="title" value={form.title} onChange={change} maxLength="160" /></label><label>{mida.category}<select name="category" value={form.category} onChange={change}>{visibleCategories.map((key) => <option key={key} value={key}>{mida.categories[key]}</option>)}</select></label><label className="wide">{language === 'ar' ? 'الوصف' : language === 'fr' ? 'Description' : 'Description'}<textarea required name="description" value={form.description} onChange={change} minLength="10" maxLength="5000" rows="4" /></label><label>{mida.price}<input required name="price" value={form.price} onChange={change} type="number" min="0.01" step="0.01" /></label><label>{mida.stock}<input required name="stock" value={form.stock} onChange={change} type="number" min="0" step="1" /></label><label>{mida.unitLabel}<select name="food_unit" value={form.food_unit} onChange={change}>{units.map((key) => <option key={key} value={key}>{mida.units[key]}</option>)}</select></label><label>{mida.storageLabel}<select name="food_storage" value={form.food_storage} onChange={change}>{storage.map((key) => <option key={key} value={key}>{mida.storageOptions[key]}</option>)}</select></label><label>{mida.dispatchCity}<input required name="origin_city" value={form.origin_city} onChange={change} minLength="2" maxLength="100" /></label><label>{mida.preparation}<select name="preparation_days" value={form.preparation_days} onChange={change}>{[0,1,2,3,4,5,7].map((days) => <option key={days} value={days}>{days === 0 ? (language === 'ar' ? 'نفس اليوم' : language === 'fr' ? 'Le jour même' : 'Same day') : `${days} ${language === 'ar' ? 'أيام' : language === 'fr' ? 'jours' : 'days'}`}</option>)}</select></label><label className="wide">{mida.foodOrigin}<input required name="food_origin" value={form.food_origin} onChange={change} minLength="2" maxLength="160" placeholder={mida.foodOriginHint} /></label><label className="wide">{mida.ingredients}<textarea name="ingredients" value={form.ingredients} onChange={change} rows="3" required={form.food_channel === 'kitchen'} /></label><label className="wide">{mida.allergens}<textarea name="allergen_notes" value={form.allergen_notes} onChange={change} rows="2" placeholder={language === 'ar' ? 'مثال: يحتوي على المكسرات أو الحليب، أو لا توجد معلومات.' : language === 'fr' ? 'Ex. contient des noix ou du lait, ou aucun allergène déclaré.' : 'For example: contains nuts or milk, or no allergens declared.'} /></label></div>
     <section className="mida-media"><h3>{mida.media}</h3><MediaUploader onMediaUploaded={setMedia} onUploadStateChange={setUploading} existingMedia={media} maxFiles={10} allowedTypes={['image', 'video']} /></section><label className="mida-check"><input type="checkbox" name="pickup_available" checked={form.pickup_available} onChange={change} />{mida.pickup}</label><label className="mida-check"><input type="checkbox" name="food_confirmed" checked={form.food_confirmed} onChange={change} />{mida.foodSafety}</label><p className="mida-safety">{mida.foodSafetyNote}</p>
+    <GuideHint step="sell_preview" id="guide-food-review" />
     <ListingPreview form={form} media={media} uploading={uploading} facts={[form.food_channel === 'market' ? mida.market : mida.kitchens, mida.units[form.food_unit], form.food_origin.trim(), form.ingredients.trim() && `${mida.ingredients}: ${form.ingredients.trim()}`, form.allergen_notes.trim() && `${mida.allergens}: ${form.allergen_notes.trim()}`]} />
     {errorMessage && <p className="listing-launch" role="alert">{errorMessage}</p>}
     <div className="mida-actions"><button disabled={saving || uploading} type="submit">{saving ? mida.publishing : mida.publish}</button><button type="button" disabled={saving || uploading} onClick={() => navigate('/seller/dashboard/food-market')}>{mida.cancel}</button></div>

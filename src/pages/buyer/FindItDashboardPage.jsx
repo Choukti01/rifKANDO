@@ -7,6 +7,7 @@ import FindItRequestForm from '../../components/findit/FindItRequestForm';
 import { acceptFinditOffer, cancelFinditRequest, getMyFinditRequests } from '../../services/api';
 import useAuth from '../../hooks/useAuth';
 import CodPriceSummary from '../../components/common/CodPriceSummary';
+import { GuideHint } from '../../components/onboarding/Guide';
 
 const emptyAddress = (user) => ({ fullName: user?.name || '', email: user?.email || '', phone: user?.phone || '', address: '', city: user?.city || '', postalCode: '' });
 const categoryKeys = { 'Auto & Parts': 'auto', 'Phones & Electronics': 'electronics', 'Home & Appliances': 'home', 'Tools & Equipment': 'tools', 'Fashion & Accessories': 'fashion', Other: 'other' };
@@ -103,9 +104,11 @@ const FindItDashboardPage = () => {
       </section>
 
       <div className="container findit-dashboard-content">
+        <GuideHint step="find_describe" next="advance" button="showOffers" target="guide-findit-offers" />
         <FindItRequestForm onCreated={(request) => setRequests((current) => [{ ...request, offers: [] }, ...current])} />
 
         <section className="findit-my-requests">
+          <GuideHint step="find_offers" id="guide-findit-offers" next="advance" button="done" />
           <div className="findit-dashboard-heading">
             <div><p>{t('findit.buyer.requests')}</p><h2>{t('findit.buyer.solutionsHeading')}</h2></div>
             <span>{t('findit.buyer.privateOffers')}</span>

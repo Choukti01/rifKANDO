@@ -62,9 +62,14 @@ db.serialize(() => {
       country TEXT DEFAULT 'Morocco',
       profilePicture TEXT DEFAULT '',
       is_verified BOOLEAN DEFAULT 0,
+      onboarding_progress TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  db.run('ALTER TABLE users ADD COLUMN onboarding_progress TEXT', (err) => {
+    if (err && !err.message.includes('duplicate column name')) rejectDatabaseReady(err);
+  });
 
   db.run("ALTER TABLE users ADD COLUMN profilePicture TEXT DEFAULT ''", (err) => {
     if (err && !err.message.includes('duplicate column name')) {

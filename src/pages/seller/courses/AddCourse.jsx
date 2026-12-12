@@ -3,8 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../services/api';
 import toast from 'react-hot-toast';
 import MediaUploader from '../../../components/MediaUploader';
+import { GuideHint, GuidePreview } from '../../../components/onboarding/Guide';
+import { useGuideListingCreated } from '../../../components/onboarding/guideStore';
 
 const AddCourse = () => {
+  const guideListingCreated = useGuideListingCreated();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [media, setMedia] = useState([]);
@@ -56,6 +59,7 @@ const AddCourse = () => {
       
       toast.success('Course created. Add your lessons next.');
       const courseId = response.data.course?.id;
+      if (courseId) guideListingCreated();
       navigate(courseId ? `/seller/dashboard/courses/${courseId}/lessons?delivery=${deliveryType}` : '/seller/dashboard/courses');
     } catch (error) {
       console.error('Error creating course:', error);
@@ -72,6 +76,7 @@ const AddCourse = () => {
         <div><span className="course-eyebrow">INSTRUCTOR STUDIO</span><h2>Create a learning experience</h2><p>Introduce your course, share what learners will achieve, and build your curriculum.</p></div>
         <div className="course-steps"><span>01 · Course details</span><span>02 · Add lessons</span><span>03 · Welcome learners</span></div>
       </header>
+      <GuideHint step="sell_create" next="advance" button="reviewStep" target="guide-course-review" />
       <form onSubmit={handleSubmit} className="course-form">
         <section className="course-section"><div className="course-section-heading"><span>01</span><div><h3>Course overview</h3><p>Tell learners what makes this course valuable.</p></div></div>
         <div className="form-group">
@@ -139,6 +144,8 @@ const AddCourse = () => {
         </section>
         <aside className="course-next"><strong>Next: build your curriculum</strong><p>After creating your course, add lessons with YouTube, Zoom, or Telegram access. rifKANDO keeps every access link private until payment verification. Your course becomes visible when created, so add your lessons promptly.</p></aside>
 
+        <GuideHint step="sell_preview" id="guide-course-review" />
+        <GuidePreview title={formData.title} description={formData.description} />
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Creating...' : 'Create course and add lessons'}</button>
           <button type="button" onClick={() => navigate('/seller/dashboard/courses')} className="btn btn-outline">Cancel</button>

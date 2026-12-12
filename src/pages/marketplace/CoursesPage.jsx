@@ -7,6 +7,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import LoadMoreButton from '../../components/common/LoadMoreButton';
 import { useTranslation } from 'react-i18next';
+import { GuideHint } from '../../components/onboarding/Guide';
 
 const CoursesPage = () => {
   const { t, i18n } = useTranslation();
@@ -79,6 +80,7 @@ const CoursesPage = () => {
           <p>{t('courseMarketplace.lead')}</p>
         </div>
 
+        <GuideHint tip="courses" />
         <div className="courses-grid">
           {courses.length === 0 ? (
             <p className="course-empty-state">{t('courseMarketplace.empty')}</p>

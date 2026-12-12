@@ -706,6 +706,9 @@ const createSessionResponse = (res, user, session) => {
   };
 };
 
+const { createOnboardingRoutes, initialOnboarding } = require('./routes/onboardingRoutes');
+app.use('/api', createOnboardingRoutes({ db, protect }));
+
 const createAuthenticatedResponse = async (req, res, user) => {
   const session = await sessionService.createSession({
     userId: user.id,
@@ -872,8 +875,8 @@ app.post('/api/auth/phone/register/verify', authRateLimit, async (req, res) => {
     const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('base64url'), 12);
     const internalEmail = `phone-${phone.slice(1)}@phone.rifkando.invalid`;
     const created = await runStatement(
-      'INSERT INTO users (name, email, password, phone, is_verified) VALUES (?, ?, ?, ?, TRUE)',
-      [name, internalEmail, passwordHash, phone]
+      'INSERT INTO users (name, email, password, phone, is_verified, onboarding_progress) VALUES (?, ?, ?, ?, TRUE, ?)',
+      [name, internalEmail, passwordHash, phone, initialOnboarding]
     );
     const user = await getUserById(created.lastID);
     return res.status(201).json(await createAuthenticatedResponse(req, res, user));
@@ -950,8 +953,8 @@ app.post('/api/auth/passkeys/register/verify', authRateLimit, requirePasskeyBrow
     const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('base64url'), 12);
     const internalEmail = `passkey-${verified.webauthnUserId}@passkey.rifkando.invalid`;
     const created = await runStatement(
-      'INSERT INTO users (name, email, password, is_verified) VALUES (?, ?, ?, FALSE)',
-      [verified.registrationName, internalEmail, passwordHash]
+      'INSERT INTO users (name, email, password, is_verified, onboarding_progress) VALUES (?, ?, ?, FALSE, ?)',
+      [verified.registrationName, internalEmail, passwordHash, initialOnboarding]
     );
     try {
       await PasskeyService.storeCredential({
@@ -1115,7 +1118,7 @@ app.post('/api/auth/verify-email', authRateLimit, (req, res) => {
       return res.status(400).json({ error: 'Verification code is invalid or expired.' });
     }
 
-    db.run('INSERT INTO users (name, email, password, phone, is_verified) VALUES (?, ?, ?, ?, TRUE)', [registration.name, email, registration.password_hash, registration.phone], async function (createError) {
+    db.run('INSERT INTO users (name, email, password, phone, is_verified, onboarding_progress) VALUES (?, ?, ?, ?, TRUE, ?)', [registration.name, email, registration.password_hash, registration.phone, initialOnboarding], async function (createError) {
       if (createError) return res.status(409).json({ error: 'An account already exists for this email.' });
       const user = { id: this.lastID, name: registration.name, email, phone: registration.phone, role: 'buyer', seller_type: null, bio: '', city: '', country: 'Morocco', profilePicture: '', is_verified_seller: 0 };
       db.run('DELETE FROM pending_registrations WHERE email = ?', [email]);
@@ -1996,8 +1999,8 @@ app.post('/api/auth/google', authRateLimit, async (req, res) => {
     const bcrypt = require('bcryptjs');
     const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('base64url'), 12);
     const created = await runStatement(
-      'INSERT INTO users (name, email, password, is_verified, profilePicture) VALUES (?, ?, ?, TRUE, ?)',
-      [name || email, email, passwordHash, picture || '']
+      'INSERT INTO users (name, email, password, is_verified, profilePicture, onboarding_progress) VALUES (?, ?, ?, TRUE, ?, ?)',
+      [name || email, email, passwordHash, picture || '', initialOnboarding]
     );
     const user = await getUserById(created.lastID);
     return res.status(201).json(await createAuthenticatedResponse(req, res, user));

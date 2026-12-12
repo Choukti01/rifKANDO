@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AskRifkando from '../components/help/AskRifkando'
+import { GuideFromHelp } from '../components/onboarding/Guide'
 import {
   AcademicCapIcon,
   ArrowRightIcon,
@@ -92,6 +93,7 @@ const HelpCenter = () => {
 
       <div className="container help-content">
         <AskRifkando />
+        <GuideFromHelp />
         <section aria-labelledby="help-topic-title">
           <div className="help-section-heading"><div><p>{localize('Choose a topic', 'اختر موضوعًا')}</p><h2 id="help-topic-title">{localize('Find the right kind of help.', 'اعثر على نوع المساعدة المناسب.')}</h2></div><button type="button" className={activeCategory === 'all' ? 'help-all-topics active' : 'help-all-topics'} onClick={() => selectCategory('all')}>{localize('All topics', 'كل المواضيع')}</button></div>
           <div className="help-category-grid">

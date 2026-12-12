@@ -8,6 +8,7 @@ import {
 import api from '../../../services/api';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { GuideHint } from '../../../components/onboarding/Guide';
 
 const LessonsManager = () => {
   const { id } = useParams();
@@ -193,6 +194,7 @@ const LessonsManager = () => {
         </button>
       </div>
 
+      <GuideHint step="sell_manage" next="advance" button="done" title="courseNext" description="courseAfter" />
       {lessons.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">📖</div>

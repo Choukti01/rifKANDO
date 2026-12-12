@@ -1,0 +1,20 @@
+.rif-guide{color:var(--color-brand-ink,#10233e);background:linear-gradient(125deg,#f0f8ff,#fff);border:1px solid #cbdfea;border-radius:1rem;text-align:start;overflow-wrap:anywhere}
+.rif-guide--welcome{margin-block:1rem;padding:clamp(1rem,3vw,1.5rem);max-width:68rem;box-shadow:0 8px 28px #1636570d}
+.rif-guide--hint{display:flex;align-items:flex-start;gap:.7rem;padding:.8rem .95rem;margin-block:.65rem;scroll-margin-block-start:6rem;border-inline-start:3px solid var(--color-brand-blue,#63b8f3)}
+.rif-guide__content{min-width:0;flex:1}
+.rif-guide__badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;font-weight:800;color:#20638b}
+.rif-guide__badge svg,.rif-guide__icon{width:1.18rem;height:1.18rem;flex:none;color:#20638b}
+.rif-guide h2,.rif-guide h3{color:var(--color-brand-ink,#10233e);margin:.2rem 0;font-size:1.05rem}
+.rif-guide h2{font-size:clamp(1.15rem,2.8vw,1.55rem)}
+.rif-guide p{margin:.4rem 0;color:#39546b;font-size:.87rem;line-height:1.5}
+.rif-guide__actions{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;margin-block-start:.55rem}
+.rif-guide .rif-guide__action,.rif-guide .rif-guide__quiet{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;width:auto;border:1px solid #aacde4;border-radius:.65rem;padding:.4rem .75rem;background:#e7f4ff;color:#163e5b;font:inherit;font-size:.83rem;font-weight:750;text-align:center;cursor:pointer;text-decoration:none;white-space:normal}
+.rif-guide .rif-guide__quiet{border-color:transparent;background:transparent;color:#39546b;text-decoration:underline}
+.rif-guide .rif-guide__action:hover{background:#d7edfd}
+.rif-guide :is(button,a,summary):focus-visible,.rif-guide[tabindex]:focus-visible{outline:2px solid #1769a6;outline-offset:3px}
+.rif-guide button:disabled{opacity:.65;cursor:wait}
+.rif-guide .rif-guide__error{color:#9b3131}
+.rif-guide__preview{padding:.8rem;margin-block:.6rem}
+.rif-guide__preview summary{cursor:pointer;font-weight:800}
+.rif-guide__preview p{white-space:pre-line}
+@media(max-width:600px){.rif-guide--welcome{width:calc(100% - 2rem)}.rif-guide--welcome .rif-guide__actions{display:grid;grid-template-columns:1fr}}

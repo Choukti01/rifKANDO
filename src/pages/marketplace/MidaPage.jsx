@@ -9,6 +9,7 @@ import MarketplaceImage from '../../components/common/MarketplaceImage';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import SearchNoMatch from '../../components/common/SearchNoMatch';
+import { GuideHint } from '../../components/onboarding/Guide';
 import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
 import { useMidaI18n } from '../../i18n/midaI18n';
 
@@ -103,6 +104,7 @@ const MidaPage = () => {
         <button type="button" role="tab" aria-selected={channel === 'market'} className={channel === 'market' ? 'is-active' : ''} onClick={() => selectChannel('market')}><BuildingStorefrontIcon aria-hidden="true" /><span><strong>{mida.market}</strong><small>{mida.marketLead}</small></span></button>
         <button type="button" role="tab" aria-selected={channel === 'kitchen'} className={channel === 'kitchen' ? 'is-active' : ''} onClick={() => selectChannel('kitchen')}><CakeIcon aria-hidden="true" /><span><strong>{mida.kitchens}</strong><small>{mida.kitchensLead}</small></span></button>
       </div>
+      <GuideHint tip="food" />
       <form className="mida-filters" onSubmit={applySearch}>
         <input key={search} name="search" type="search" dir="auto" maxLength={120} defaultValue={search} placeholder={mida.search} aria-label={mida.search} />
         <select value={category} onChange={(event) => filterCategory(event.target.value)} aria-label={mida.category}><option value="">{mida.all}</option>{channelCategories[channel].map((key) => <option key={key} value={key}>{mida.categories[key]}</option>)}</select>
