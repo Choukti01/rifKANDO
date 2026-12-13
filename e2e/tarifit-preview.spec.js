@@ -51,3 +51,13 @@ test('narrow mobile keeps language controls usable and restores Arabic direction
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('complementary', { name: 'Tarifact language preview' })).toHaveCount(0);
 });
+
+test('Tarifact displays the translated FINDit headline and search controls on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => localStorage.setItem('rifkando_language', 'rif'));
+  await page.goto('/findit');
+  await expect(page.getByRole('heading', { name: 'Tesriḍ kra n wayen iɣef?' })).toBeVisible();
+  await expect(page.getByPlaceholder('Nadi tuttriwin n umsag...')).toBeVisible();
+  await expect(page.getByText('Ulac tuttriwin ittweḥlin ɣer zzat')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
