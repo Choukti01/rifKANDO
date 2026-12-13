@@ -4,9 +4,10 @@ import toast from 'react-hot-toast';
 import { CheckBadgeIcon, MapPinIcon, MagnifyingGlassIcon, PaperAirplaneIcon, TagIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { createFinditOffer, getFinditRequests, getSellerFinditOffers, getSellerFinditMatches, withdrawFinditOffer, getMyProducts } from '../../../services/api';
 import { getImageUrl } from '../../../utils/imageUtils';
+import { finditCategoryKeys as categoryKeys } from '../../../utils/finditDiscovery';
 
 const defaultOffer = { title: '', description: '', price: '', condition: 'new' };
-const categoryKeys = { 'Auto & Parts': 'auto', 'Phones & Electronics': 'electronics', 'Home & Appliances': 'home', 'Tools & Equipment': 'tools', 'Fashion & Accessories': 'fashion', Other: 'other' };
+const foodCategory = 'Food & Local Products';
 
 const SellerFindItPage = () => {
   const { t, i18n = {} } = useTranslation();
@@ -21,6 +22,7 @@ const SellerFindItPage = () => {
   const [matches, setMatches] = useState([]);
   const [matchesUnavailable, setMatchesUnavailable] = useState(false);
   const offerLoad = useRef(0);
+  const offerEdited = useRef(false);
 
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
   const listingCopy = selectedLanguage.startsWith('ar')
@@ -36,7 +38,7 @@ const SellerFindItPage = () => {
       : { title: 'Requests that may fit your listings', note: 'Suggestions from recent requests based on title, budget and condition. Check the details and delivery before sending an offer. Stock is not reserved automatically.', review: 'Review offer', empty: 'No suggestions right now. Browse the requests below.', unavailable: 'Suggestions are temporarily unavailable. Browse the requests below.' };
   const formatMoney = (value) => `${Number(value || 0).toLocaleString(locale)} MAD`;
   const status = (value) => t(`findit.status.${value}`, { defaultValue: value });
-  const category = (value) => categoryKeys[value] ? t(`findit.form.categories.${categoryKeys[value]}`) : value;
+  const category = (value) => categoryKeys[value] === 'food' ? t('catalogDiscovery.foodCategory') : categoryKeys[value] ? t(`findit.form.categories.${categoryKeys[value]}`) : value;
 
   const load = useCallback(async () => {
     try {
@@ -72,25 +74,28 @@ const SellerFindItPage = () => {
   }, [t]);
 
   const existingFor = (requestId) => offers.find((offer) => Number(offer.request_id) === Number(requestId));
-  const openOffer = async (request, suggestedId = '') => {
+  const openOffer = async (request, suggested = null) => {
     const sequence = ++offerLoad.current;
+    offerEdited.current = false;
     setSelectedRequest(request);
     setProductId('');
     setForm({ ...defaultOffer, title: request.title });
     setListings([]);
     try {
-      const response = await getMyProducts();
+      const food = request.category === foodCategory;
+      const response = await (food ? getMyProducts({ section: 'mida' }) : getMyProducts());
       if (sequence !== offerLoad.current) return;
-      const available = (response.data.products || []).filter(p => p.status === 'published' && Number(p.stock) > 0 && (!p.marketplace_section || p.marketplace_section === 'products'));
-      setListings(available);
-      const product = available.find(p => String(p.id) === String(suggestedId));
-      if (product) {
-        setProductId(String(product.id));
+      const available = (response.data.products || []).filter(p => p.status === 'published' && Number(p.stock) > 0 && (p.marketplace_section || 'products') === (food ? 'mida' : 'products'));
+      setListings(food ? [] : available);
+      const product = available.find(p => String(p.id) === String(suggested?.id));
+      if (product && !offerEdited.current) {
+        if (!food) setProductId(String(product.id));
         setForm({ title: product.title, description: product.description || '', price: String(product.price), condition: product.condition === 'new' ? 'new' : 'used' });
       }
     } catch { /* Independent offers remain available if listings cannot be loaded. */ }
   };
   const selectListing = (id) => {
+    offerEdited.current = true;
     setProductId(id);
     const product = listings.find(p => String(p.id) === id);
     if (product) setForm({ title: product.title, description: product.description || '', price: String(product.price), condition: product.condition === 'used_as_new' ? 'used' : product.condition === 'new' ? 'new' : 'used' });
@@ -144,7 +149,7 @@ const SellerFindItPage = () => {
               <article key={match.request.id}>
                 <h3 style={{ overflowWrap: 'anywhere' }}>{match.request.title}</h3>
                 <p style={{ overflowWrap: 'anywhere' }}>{match.product.title} · {formatMoney(match.product.price)} · {match.request.city}</p>
-                <footer><button type="button" onClick={() => openOffer(match.request, match.product.id)}>{matchCopy.review}</button></footer>
+                <footer><button type="button" onClick={() => openOffer(match.request, match.product)}>{matchCopy.review}</button></footer>
               </article>
             ))}
           </section>
@@ -177,17 +182,16 @@ const SellerFindItPage = () => {
 
       {selectedRequest && (
         <div className="seller-findit-overlay" role="dialog" aria-modal="true" aria-label={t('findit.seller.reply')}>
-          <form className="seller-findit-form" onSubmit={sendOffer}>
-            <button className="seller-findit-close" type="button" onClick={() => setSelectedRequest(null)} aria-label={t('common.closeMenu')}><XMarkIcon /></button>
+          <form className="seller-findit-form" onSubmit={sendOffer} onChange={() => { offerEdited.current = true; }}>
+            <button className="seller-findit-close" type="button" onClick={() => { offerLoad.current += 1; setSelectedRequest(null); }} aria-label={t('common.closeMenu')}><XMarkIcon /></button>
             <p>{t('findit.seller.reply')}</p><h2>{selectedRequest.title}</h2><span className="seller-findit-form-note">{t('findit.seller.formNote')}</span>
-            <label><span>{listingCopy.link}</span><select value={productId} onChange={(event) => selectListing(event.target.value)}><option value="">{listingCopy.none}</option>{listings.map(product => <option key={product.id} value={product.id}>{product.title}</option>)}</select></label>
+            {selectedRequest.category === foodCategory ? <p className="seller-findit-delivery-note">{t('catalogDiscovery.foodOffer')}</p> : <label><span>{listingCopy.link}</span><select value={productId} onChange={(event) => selectListing(event.target.value)}><option value="">{listingCopy.none}</option>{listings.map(product => <option key={product.id} value={product.id}>{product.title}</option>)}</select></label>}
             <label><span>{t('findit.seller.solutionTitle')}</span><input value={form.title} minLength="3" maxLength="160" onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required /></label>
             <label><span>{t('findit.seller.solutionDescription')}</span><textarea value={form.description} minLength="10" maxLength="2000" rows="4" onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} required /></label>
             <div className="seller-findit-form-grid">
               <label><span>{t('findit.seller.price')}</span><input value={form.price} type="number" min="0.01" step="0.01" onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} required /></label>
               <p className="seller-findit-delivery-note">{t('findit.seller.deliveryQuoteNote')}</p>
               <label><span>{t('findit.form.condition')}</span><select value={form.condition} onChange={(event) => setForm((current) => ({ ...current, condition: event.target.value }))}><option value="new">{status('new')}</option><option value="used">{status('used')}</option><option value="refurbished">{status('refurbished')}</option></select></label>
-              <p className="seller-findit-delivery-note">rifKANDO COD Operations sets the delivery fee and buyer arrival deadline after an offer is accepted.</p>
             </div>
             <div className="seller-findit-commission"><CheckBadgeIcon />{t('findit.seller.commission')}</div>
             <button className="seller-findit-send" disabled={sending}>{sending ? t('findit.seller.sending') : t('findit.seller.sent')}</button>

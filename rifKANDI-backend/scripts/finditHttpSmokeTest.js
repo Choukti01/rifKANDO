@@ -51,7 +51,8 @@ const request = (port, pathname, { method = 'GET', cookies = [], csrfToken, body
   if (cookies.length) requestHeaders.Cookie = cookies.join('; ');
   if (csrfToken) requestHeaders['X-CSRF-Token'] = csrfToken;
   if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
-  return fetch(`http://127.0.0.1:${port}${pathname}`, { method, headers: requestHeaders, body: body === undefined ? undefined : JSON.stringify(body) });
+  return fetch(`http://127.0.0.1:${port}${pathname}`, { method, headers: requestHeaders, body: body === undefined ? undefined : JSON.stringify(body) })
+    .catch(error => { throw new Error(`${method} ${pathname} failed: ${error.cause?.code || error.message}`, { cause: error }); });
 };
 const login = async (_port, email, _password) => establishTestSessionForEmail(db, email);
 
@@ -134,12 +135,28 @@ async function run() {
     assert.equal(frenchRequest.status, 201);
     const requestSearch = await catalog('/api/findit/requests', { search: "ETAGERE d'occasion", city: 'طنجة', category: 'Home & Appliances' }, 'requests');
     assert.deepEqual(requestSearch.requests.map(item => item.title), ['Étagère d’occasion']);
+    const foodRequest = await request(port, '/api/findit/requests', {
+      method: 'POST', cookies: buyerSession.cookies, csrfToken: buyerSession.csrfToken,
+      body: { title: 'Huile d’olive', description: 'Je cherche de l’huile d’olive locale.',
+        category: 'Food & Local Products', city: 'Nador', preferred_condition: 'any', budget_max: 150 },
+    });
+    assert.equal(foodRequest.status, 201);
+    const foodRequestId = (await foodRequest.json()).request.id;
     const suggested = await request(port, '/api/seller/findit/matches', { cookies: sellerSession.cookies });
     assert.equal(suggested.status, 200);
     assert.equal(suggested.headers.get('cache-control'), 'no-store');
-    const suggestion = (await suggested.json()).matches.find(m => m.request.id === matchingRequest.id);
+    const { matches } = await suggested.json();
+    const suggestion = matches.find(m => m.request.id === matchingRequest.id);
     assert.equal(suggestion.product.id, matchingProduct.lastID);
     assert.equal(suggestion.request.buyer_id, undefined, 'suggestions do not expose buyer identity');
+    const foodMatch = matches.find(m => m.request.id === foodRequestId);
+    assert.equal(foodMatch.product.marketplace_section, 'mida');
+    assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [foodMatch.product.id])).stock, 1, 'suggesting food never reserves stock');
+    const foodLinkedOffer = await request(port, `/api/findit/requests/${foodRequestId}/offers`, {
+      method: 'POST', cookies: sellerSession.cookies, csrfToken: sellerSession.csrfToken,
+      body: { title: 'Huile d’olive', description: 'Une bouteille d’huile d’olive locale.', price: 100, condition: 'new', product_id: foodMatch.product.id },
+    });
+    assert.equal(foodLinkedOffer.status, 422, 'Food Market requests do not allow any linked inventory yet');
     assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [matchingProduct.lastID])).stock, 1);
     const foreignMatches = await request(port, '/api/seller/findit/matches', { cookies: otherSellerSession.cookies });
     assert.deepEqual((await foreignMatches.json()).matches, [], 'sellers never receive another seller’s inventory');
@@ -148,6 +165,11 @@ async function run() {
       body: { title: 'HP laptop portable', description: 'A laptop suitable for everyday work.', price: 1000, condition: 'new', product_id: matchingProduct.lastID },
     });
     assert.equal(matchingOffer.status, 201);
+    const buyerOffers = await request(port, '/api/findit/my-requests', { cookies: buyerSession.cookies });
+    assert.equal(buyerOffers.headers.get('cache-control'), 'private, no-store');
+    const withOffer = (await buyerOffers.json()).requests.find(r => r.id === matchingRequest.id);
+    assert.equal(withOffer.offers[0].listing_city, 'Tangier');
+    assert.equal(withOffer.offers[0].seller.email, undefined);
     const afterOffer = await request(port, '/api/seller/findit/matches', { cookies: sellerSession.cookies });
     assert.equal((await afterOffer.json()).matches.some(m => m.request.id === matchingRequest.id), false, 'existing offers are not suggested again');
 

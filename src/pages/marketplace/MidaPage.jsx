@@ -36,6 +36,9 @@ const MidaPage = () => {
 
   const fetchItems = useCallback(async () => {
     const response = await getProducts({ section: 'mida', food_channel: channel, search: search || undefined, sortBy: search ? 'relevance' : undefined, category: category || undefined, limit: 48 });
+    if (search && response.headers?.['x-rifkando-catalog-source'] && !response.data?.products?.length) {
+      throw new Error('A cached catalogue cannot confirm zero live matches');
+    }
     return response.data;
   }, [category, channel, search]);
 
@@ -112,7 +115,7 @@ const MidaPage = () => {
       </form>
       {loadError ? <ServiceUnavailableState onRetry={() => setRetry(value => value + 1)} /> :
         loading || completedKey !== searchKey ? <LoadingSkeleton label={mida.name} /> :
-        items.length === 0 ? (search && total === 0 ? <SearchNoMatch /> : <section className="mida-empty"><ShoppingCartIcon aria-hidden="true" /><h2>{mida.noListings}</h2><p>{mida.noListingsLead}</p><Link to="/seller/dashboard/food-market/add">{mida.add}</Link></section>) : <div className="mida-grid">{items.map((item) => <article className="mida-card" key={item.id}>
+        items.length === 0 ? (search && total === 0 ? <SearchNoMatch query={search} section="mida" /> : <section className="mida-empty"><ShoppingCartIcon aria-hidden="true" /><h2>{mida.noListings}</h2><p>{mida.noListingsLead}</p><Link to="/seller/dashboard/food-market/add">{mida.add}</Link></section>) : <div className="mida-grid">{items.map((item) => <article className="mida-card" key={item.id}>
         <Link className="mida-card__media" to={`/product/${item.id}`}>{item.media?.[0] ? <MarketplaceImage source={item.media[0].media_url} alt={item.title} /> : <span>🍯</span>}<b>{item.food_channel === 'kitchen' ? mida.kitchens : mida.market}</b></Link>
         <div className="mida-card__body"><div className="mida-card__meta"><span>{mida.categories[item.category] || item.category}</span>{item.listing_city && <span><MapPinIcon aria-hidden="true" />{item.listing_city}</span>}</div><Link to={`/product/${item.id}`}><h2>{item.title}</h2></Link><p>{item.food_origin || item.origin_city}</p><div className="mida-card__price"><strong>{money(item.price)} MAD</strong><span>{mida.units[item.food_unit] || ''}</span></div><small>{mida.delivery}</small><button type="button" disabled={Number(item.stock) < 1 || Number(item.seller_id) === Number(user?.id)} onClick={() => addItem(item)}>{Number(item.stock) < 1 ? (language === 'ar' ? 'غير متوفر' : language === 'fr' ? 'Indisponible' : 'Out of stock') : mida.cod}</button></div>
       </article>)}</div>}

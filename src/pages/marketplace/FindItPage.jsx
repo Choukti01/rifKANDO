@@ -15,15 +15,7 @@ import ServiceUnavailableState from '../../components/common/ServiceUnavailableS
 import useAuth from '../../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { featuredMarketplaceCities, marketplaceCities } from '../../constants/marketplaceLocations';
-
-const categoryKeys = {
-  'Auto & Parts': 'auto',
-  'Phones & Electronics': 'electronics',
-  'Home & Appliances': 'home',
-  'Tools & Equipment': 'tools',
-  'Fashion & Accessories': 'fashion',
-  Other: 'other',
-};
+import { finditCategoryKeys as categoryKeys } from '../../utils/finditDiscovery';
 
 const FindItPage = () => {
   const { isAuthenticated, user } = useAuth();
@@ -46,7 +38,7 @@ const FindItPage = () => {
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
   const locale = selectedLanguage.startsWith('ar') ? 'ar-MA' : selectedLanguage.startsWith('fr') ? 'fr-MA' : 'en-MA';
   const formatMoney = (value) => `${Number(value || 0).toLocaleString(locale)} MAD`;
-  const labelCategory = (value) => categoryKeys[value]
+  const labelCategory = (value) => categoryKeys[value] === 'food' ? t('catalogDiscovery.foodCategory') : categoryKeys[value]
     ? t(`findit.form.categories.${categoryKeys[value]}`)
     : value;
   const hasFilters = Boolean(search || category || city || sortBy !== 'newest');

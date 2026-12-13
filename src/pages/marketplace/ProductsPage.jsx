@@ -63,6 +63,9 @@ const ProductsPage = () => {
     params.append('condition', activeCondition);
 
     const response = await api.get(`/products?${params.toString()}`);
+    if (searchTerm && response.headers?.['x-rifkando-catalog-source'] && !response.data?.products?.length) {
+      throw new Error('A cached catalogue cannot confirm zero live matches');
+    }
     return response.data;
   }, [activeCondition, city, currentPage, maxPrice, minPrice, minRating, searchTerm, selectedCategory, sortBy]);
 
@@ -365,7 +368,7 @@ const ProductsPage = () => {
         {catalogPending ? <LoadingSkeleton label={t('products.loading')} /> :
           loadError ? <ServiceUnavailableState onRetry={() => setRetryKey((current) => current + 1)} /> :
           currentPage === 1 && searchTerm && completedCatalogKey === catalogKey && products.length === 0 && Number(totalProducts) === 0
-            ? <SearchNoMatch /> : <div className="products-grid">
+            ? <SearchNoMatch query={searchTerm} category={selectedCategory} city={city} /> : <div className="products-grid">
           {products.map((product, index) => {
               const productPrice = Number(product.price || 0);
               const isOwnListing = Number(product.seller_id) === Number(user?.id);

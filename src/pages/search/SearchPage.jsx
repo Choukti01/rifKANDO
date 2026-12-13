@@ -28,8 +28,8 @@ export default function SearchPage() {
   useEffect(() => {
     if (!query) return undefined;
     let current = true;
-    void getProducts({ search: query, section, sortBy, page, limit: 20 }).then(({ data }) => {
-      if (!isValidCatalogSearchResponse(data)) {
+    void getProducts({ search: query, section, sortBy, page, limit: 20 }).then(({ data, headers }) => {
+      if (!isValidCatalogSearchResponse(data) || (headers?.['x-rifkando-catalog-source'] && !data.products.length)) {
         throw new Error('Invalid catalog response');
       }
       if (current) setResult({ key, items: data.products, pagination: data.pagination });
@@ -73,7 +73,7 @@ export default function SearchPage() {
     {query && !completed && <LoadingSkeleton label={t('common.loading')} />}
     {completed?.error && <ServiceUnavailableState onRetry={() => setRetry(value => value + 1)} />}
     {pagination && <p aria-live="polite">{t('catalogDiscovery.results', { count: Number(pagination.total), query })}</p>}
-    {pagination && page === 1 && items.length === 0 && Number(pagination.total) === 0 && <SearchNoMatch />}
+    {pagination && page === 1 && items.length === 0 && Number(pagination.total) === 0 && <SearchNoMatch query={query} section={section} />}
     {items.length > 0 && <div className="catalog-discovery__cards">
       {items.map(item => <Link className="catalog-discovery__card" key={item.id} to={'/product/' + item.id}>
         <div className="catalog-discovery__picture">

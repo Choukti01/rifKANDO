@@ -78,4 +78,4 @@ function matchesSearch(search, ...fields) {
 }
 const matchesCity = (wanted, actual) => cityVariants(wanted).includes(cleanCity(actual));
 
-module.exports = { buildSearchFilter, buildTitleRelevance, buildCityFilter, matchesSearch, matchesCity };
+module.exports = { buildSearchFilter, buildTitleRelevance, buildCityFilter, matchesSearch, matchesCity, normalizeSearchText };

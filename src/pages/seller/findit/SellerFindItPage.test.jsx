@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SellerFindItPage from './SellerFindItPage';
 import * as api from '../../../services/api';
 
@@ -13,6 +13,7 @@ const request = { id: 7, title: 'HP laptop portable', city: 'Nador', preferred_c
 const product = { id: 3, title: 'HP laptop portable', description: 'A laptop for everyday work.', price: 1000, stock: 1, status: 'published', condition: 'new' };
 
 describe('FINDit seller suggestions', () => {
+  afterEach(cleanup);
   beforeEach(() => {
     vi.clearAllMocks();
     api.getFinditRequests.mockResolvedValue({ data: { requests: [] } });
@@ -40,5 +41,18 @@ describe('FINDit seller suggestions', () => {
     render(<SellerFindItPage />);
     expect(await screen.findByRole('status')).toHaveTextContent('Suggestions are temporarily unavailable');
     expect(api.getFinditRequests).toHaveBeenCalled();
+  });
+  it('prefills a Food Market draft without linking or promising listing stock', async () => {
+    const foodRequest = { ...request, category: 'Food & Local Products' };
+    const foodListing = { ...product, marketplace_section: 'mida' };
+    api.getSellerFinditMatches.mockResolvedValue({ data: { matches: [{ request: foodRequest, product: foodListing }] } });
+    api.getMyProducts.mockResolvedValue({ data: { products: [foodListing] } });
+    render(<SellerFindItPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Review offer' }));
+    await waitFor(() => expect(screen.getByLabelText('findit.seller.solutionDescription')).toHaveValue(foodListing.description));
+    expect(api.getMyProducts).toHaveBeenCalledWith({ section: 'mida' });
+    expect(screen.queryByLabelText('Link one of your listings (optional)')).toBeNull();
+    expect(screen.getByText('catalogDiscovery.foodOffer')).toBeVisible();
+    expect(api.createFinditOffer).not.toHaveBeenCalled();
   });
 });

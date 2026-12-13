@@ -28,7 +28,7 @@ const RegisterPage = () => {
         {authMethods.google && <div className="google"><GoogleLogin onError={() => toast.error(t('auth.googleSignUpFailed'))} onSuccess={handleGoogleSuccess} theme="outline" width="320" /></div>}
         {!authMethods.google && <p className="auth-note">{t('auth.googleUnavailable')}</p>}
 
-        <p className="switch">{t('auth.alreadyHave')} <Link to="/login">{t('auth.signIn')}</Link></p>
+        <p className="switch">{t('auth.alreadyHave')} <Link to={{ pathname: '/login', search: location.search }}>{t('auth.signIn')}</Link></p>
       </section>
       <style>{styles}</style>
     </main>

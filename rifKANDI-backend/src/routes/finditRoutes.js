@@ -62,6 +62,7 @@ const safeRequest = (request) => ({
 const safeOfferForBuyer = (offer) => ({
   id: offer.id,
   product_id: offer.product_id || null,
+  listing_city: offer.listing_city || null,
   request_id: offer.request_id,
   title: offer.title,
   description: offer.description,
@@ -125,9 +126,9 @@ const createFindItRoutes = ({
   router.get('/seller/findit/matches', protect, requireSeller, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     try {
-      const products = await all(db, `SELECT id, seller_id, title, price, price_minor, stock, status, condition, marketplace_section
+      const products = await all(db, `SELECT id, seller_id, title, price, price_minor, stock, status, condition, marketplace_section, category, origin_city
         FROM products WHERE seller_id = ? AND status = 'published' AND stock > 0
-        AND (marketplace_section = 'products' OR marketplace_section IS NULL)
+        AND (marketplace_section IN ('products', 'mida') OR marketplace_section IS NULL)
         ORDER BY id DESC LIMIT 100`, [req.user.id]);
       const candidates = await all(db, `SELECT r.* FROM findit_requests r
         WHERE r.status = 'active' AND r.buyer_id != ?
@@ -141,7 +142,7 @@ const createFindItRoutes = ({
         const request = suggestMatch({ ...product, price_minor: priceMinor }, candidates.filter(r => !seen.has(r.id)));
         if (!request) continue;
         seen.add(request.id);
-        matches.push({ request: safeRequest(request), product: { id: product.id, title: product.title, price: Money.fromMinor(priceMinor) } });
+        matches.push({ request: safeRequest(request), product: { id: product.id, title: product.title, price: Money.fromMinor(priceMinor), marketplace_section: product.marketplace_section || 'products' } });
         if (matches.length === 12) break;
       }
       return res.json({ success: true, matches });
@@ -273,14 +274,16 @@ const createFindItRoutes = ({
   });
 
   router.get('/findit/my-requests', protect, async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     try {
       const requests = await all(db, `${requestSelect}
         WHERE r.buyer_id = ? ORDER BY r.created_at DESC`, [req.user.id]);
       const requestIds = requests.map((request) => request.id);
       const offers = requestIds.length === 0 ? [] : await all(db, `
-        SELECT fo.*, fp.product_id, u.name AS seller_name, u.profilePicture AS seller_profile_picture
+        SELECT fo.*, p.id AS product_id, p.origin_city AS listing_city, u.name AS seller_name, u.profilePicture AS seller_profile_picture
         FROM findit_offers fo
         LEFT JOIN findit_offer_products fp ON fp.offer_id = fo.id
+        LEFT JOIN products p ON p.id = fp.product_id AND p.status = 'published'
         JOIN users u ON u.id = fo.seller_id
         WHERE fo.request_id IN (${requestIds.map(() => '?').join(', ')})
         ORDER BY fo.created_at DESC
@@ -348,6 +351,9 @@ const createFindItRoutes = ({
         );
         if (existing) throw new FindItError('You already have an offer on this request. Update or withdraw it from your dashboard.', 409);
         if (req.body.product_id !== undefined) {
+          if (request.category === 'Food & Local Products') {
+            throw new FindItError('Food Market requests currently accept independent offers only.', 422);
+          }
           const product = await get(transaction, WalletService.lockForUpdate('SELECT id, seller_id, status, stock, marketplace_section FROM products WHERE id = ?'), [req.body.product_id]);
           if (!product || Number(product.seller_id) !== Number(req.user.id)) throw new FindItError('Listing not found.', 404);
           if (product.status !== 'published' || Number(product.stock) < 1 || (product.marketplace_section && product.marketplace_section !== 'products')) {

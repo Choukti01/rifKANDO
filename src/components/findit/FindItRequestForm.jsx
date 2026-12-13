@@ -4,19 +4,21 @@ import { ArrowUpTrayIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outli
 import { createFinditRequest, uploadFinditMedia } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import { getImageUrl } from '../../utils/imageUtils';
+import { finditCategoryKeys } from '../../utils/finditDiscovery';
 
 const initialForm = {
-  title: '', description: '', category: 'Auto & Parts', city: '',
+  title: '', description: '', category: 'Other', city: '',
   preferred_condition: 'any', budget_max: '0',
 };
 
-const FindItRequestForm = ({ onCreated }) => {
+const FindItRequestForm = ({ onCreated, draft }) => {
   const { t } = useTranslation();
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => ({ ...initialForm, ...draft }));
   const [media, setMedia] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef(null);
+  const publishingRef = useRef(false);
 
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
 
@@ -54,11 +56,13 @@ const FindItRequestForm = ({ onCreated }) => {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (publishingRef.current || uploading) return;
     const budget = Number(form.budget_max || 0);
     if (!Number.isFinite(budget) || budget < 0) {
       toast.error(t('findit.form.validBudget'));
       return;
     }
+    publishingRef.current = true;
     setSubmitting(true);
     try {
       const response = await createFinditRequest({
@@ -78,6 +82,7 @@ const FindItRequestForm = ({ onCreated }) => {
       const validationMessage = error.response?.data?.fields?.[0]?.message;
       toast.error(validationMessage || error.response?.data?.error || t('findit.form.publish'));
     } finally {
+      publishingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -88,10 +93,11 @@ const FindItRequestForm = ({ onCreated }) => {
         <div><span>{t('findit.form.eyebrow')}</span><h2>{t('findit.form.title')}</h2></div>
         <p>{t('findit.form.description')}</p>
       </div>
+      {draft && <p role="status" className="findit-discovery-note">{t('catalogDiscovery.draftReady')}</p>}
       <div className="findit-form-grid">
         <label className="findit-field wide"><span>{t('findit.form.titleLabel')}</span><input name="title" value={form.title} onChange={update} minLength="3" maxLength="160" placeholder={t('findit.form.titlePlaceholder')} required /></label>
         <label className="findit-field wide"><span>{t('findit.form.detailsLabel')}</span><textarea name="description" value={form.description} onChange={update} minLength="10" maxLength="2000" rows="4" placeholder={t('findit.form.detailsPlaceholder')} required /></label>
-        <label className="findit-field"><span>{t('findit.form.category')}</span><select name="category" value={form.category} onChange={update}><option value="Auto & Parts">{t('findit.form.categories.auto')}</option><option value="Phones & Electronics">{t('findit.form.categories.electronics')}</option><option value="Home & Appliances">{t('findit.form.categories.home')}</option><option value="Tools & Equipment">{t('findit.form.categories.tools')}</option><option value="Fashion & Accessories">{t('findit.form.categories.fashion')}</option><option value="Other">{t('findit.form.categories.other')}</option></select></label>
+        <label className="findit-field"><span>{t('findit.form.category')}</span><select name="category" value={form.category} onChange={update}>{Object.entries(finditCategoryKeys).map(([value, key]) => <option key={value} value={value}>{t(key === 'food' ? 'catalogDiscovery.foodCategory' : `findit.form.categories.${key}`)}</option>)}</select></label>
         <label className="findit-field"><span>{t('findit.form.city')}</span><input name="city" value={form.city} onChange={update} minLength="2" maxLength="100" placeholder={t('findit.form.cityPlaceholder')} required /></label>
         <label className="findit-field"><span>{t('findit.form.condition')}</span><select name="preferred_condition" value={form.preferred_condition} onChange={update}><option value="any">{t('findit.form.conditions.any')}</option><option value="new">{t('findit.form.conditions.new')}</option><option value="used">{t('findit.form.conditions.used')}</option></select></label>
         <label className="findit-field"><span>{t('findit.form.budget')}</span><input name="budget_max" value={form.budget_max} onChange={update} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" required /></label>
@@ -104,6 +110,7 @@ const FindItRequestForm = ({ onCreated }) => {
       </div>
       <div className="findit-form-footer"><p>{t('findit.form.footer')}</p><button type="submit" disabled={submitting || uploading}>{submitting ? t('findit.form.publishing') : t('findit.form.publish')}</button></div>
       <style>{`
+        .findit-discovery-note { background:#eff7fd; color:#294d68; border-radius:.65rem; padding:.75rem .9rem; margin:0 0 1rem; }
         .findit-request-form { background:#fff; border:1px solid #dce8f2; border-radius:1.15rem; box-shadow:0 16px 35px rgba(10,27,53,.06); padding:clamp(1rem,3vw,1.5rem); }
         .findit-form-heading { display:flex; gap:1rem; justify-content:space-between; margin-bottom:1.25rem; }.findit-form-heading span { color:var(--color-brand-blue); font-size:.72rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; }.findit-form-heading h2 { color:var(--color-brand-ink); font-size:1.25rem; letter-spacing:-.025em; margin:.35rem 0 0; }.findit-form-heading p { color:#607084; font-size:.84rem; line-height:1.5; margin:0; max-width:17rem; }
         .findit-form-grid { display:grid; gap:.9rem; grid-template-columns:repeat(3,minmax(0,1fr)); }.findit-field { display:grid; gap:.38rem; }.findit-field.wide,.wide { grid-column:1 / -1; }.findit-field span { color:#44556a; font-size:.77rem; font-weight:800; }.findit-field input,.findit-field textarea,.findit-field select { background:#fff; border:1px solid #cbd9e5; border-radius:.65rem; color:var(--color-brand-ink); font:inherit; padding:.7rem .78rem; width:100%; }.findit-field textarea { resize:vertical; }.findit-field input:focus,.findit-field textarea:focus,.findit-field select:focus { border-color:var(--color-brand-blue); box-shadow:0 0 0 3px rgba(65,173,255,.16); outline:none; }

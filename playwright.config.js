@@ -21,6 +21,8 @@ export default defineConfig({
   },
   use: {
     baseURL: e2eBaseUrl,
+    // These suites use intercepted HTTP fixtures, not an installed PWA.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

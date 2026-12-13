@@ -173,6 +173,8 @@ test('global search uses server pagination and offers FINDit only for a valid ze
     const query = params.get('search');
     if (query) requests.push({ query, page: params.get('page'), sort: params.get('sortBy') });
     if (query === 'offline') return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    if (query === 'cached empty') return route.fulfill({ headers: { 'x-rifkando-catalog-source': 'catalog-snapshot' },
+      json: { products: [], pagination: { total: 0, totalPages: 1 } } });
     const second = params.get('page') === '2';
     const products = query === 'huile d’olive' ? [{ id: second ? 82 : 81, title: second ? 'Deuxième annonce' : 'Huile d’olive locale', price: 60 }] : [];
     return route.fulfill({ json: { success: true, products, pagination: { total: products.length ? 21 : 0, totalPages: products.length ? 2 : 1 } } });
@@ -187,9 +189,21 @@ test('global search uses server pagination and offers FINDit only for a valid ze
   await input.press('Enter');
   await expect(page.locator('.service-unavailable')).toBeVisible();
   await expect(page.locator('.catalog-search-empty')).toHaveCount(0);
+  await input.fill('cached empty');
+  await input.press('Enter');
+  await expect(page.locator('.service-unavailable')).toBeVisible();
+  await expect(page.locator('.catalog-search-empty')).toHaveCount(0);
   await input.fill('unlisted item');
   await input.press('Enter');
-  await expect(page.locator('.catalog-search-empty a')).toHaveAttribute('href', '/findit');
+  const cta = page.locator('.catalog-search-empty a');
+  await expect(cta).toHaveAttribute('href', '/findit/dashboard?compose=1&title=unlisted+item');
+  await cta.click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  const resumePath = new URL(page.url()).searchParams.get('next');
+  expect(resumePath).toBe('/findit/dashboard?compose=1&title=unlisted+item');
+  await page.locator('.auth-card a').click();
+  await expect(page).toHaveURL(/\/register\?next=/);
+  expect(new URL(page.url()).searchParams.get('next')).toBe(resumePath);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -209,10 +223,38 @@ test('Food Market keeps Arabic input visible and searches only after submission'
   await expect(input).toHaveValue('زيت الزيتون');
   expect(queries).toEqual([]);
   await input.press('Enter');
-  await expect(page.locator('.catalog-search-empty a')).toHaveAttribute('href', '/findit');
+  const cta = page.locator('.catalog-search-empty a');
+  await expect(cta).toBeVisible();
+  const draftUrl = new URL(await cta.getAttribute('href'), page.url());
+  expect(draftUrl.pathname).toBe('/findit/dashboard');
+  expect(draftUrl.searchParams.get('title')).toBe('زيت الزيتون');
+  expect(draftUrl.searchParams.get('category')).toBe('Food & Local Products');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(queries).toEqual(['زيت الزيتون']);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('signed-in buyer reviews and edits a Food Market draft before publishing', async ({ page }) => {
+  await page.route('**/api/auth/session', route => route.fulfill({ json: { authenticated: true, user: { id: 7, name: 'Buyer', role: 'buyer' }, csrfToken: 'test' } }));
+  await page.route('**/api/findit/my-requests', route => route.fulfill({ json: { requests: [] } }));
+  const submissions = [];
+  await page.route('**/api/findit/requests', route => {
+    submissions.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { request: { id: 17, status: 'active', ...submissions[0] } } });
+  });
+  await visit(page, '/findit/dashboard?compose=1&title=Local+honey&city=Nador&category=Food+%26+Local+Products');
+  const form = page.locator('.findit-request-form');
+  await expect(form.locator('[name="title"]')).toHaveValue('Local honey');
+  await expect(form.locator('[name="city"]')).toHaveValue('Nador');
+  await expect(form.locator('[name="category"]')).toHaveValue('Food & Local Products');
+  expect(submissions).toEqual([]);
+  await form.locator('[name="title"]').fill('Local mountain honey');
+  await form.locator('[name="description"]').fill('Looking for two jars for pickup.');
+  await form.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/findit\/dashboard$/);
+  await expect(page.locator('.findit-my-request').getByRole('heading', { name: 'Local mountain honey' })).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toMatchObject({ title: 'Local mountain honey', city: 'Nador', category: 'Food & Local Products' });
 });
 
 test('active marketplace sections render and only parked sections show their status', async ({ page }) => {
