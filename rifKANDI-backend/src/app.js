@@ -3456,6 +3456,7 @@ app.get('/api/orders/:id/history', protect, requireOrderHistoryAccess, (req, res
 });
 
 app.get('/api/seller/orders', protect, requireSeller, (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
   db.all(`
     SELECT
       f.id AS fulfillment_id, f.source AS fulfillment_source,
@@ -3464,7 +3465,7 @@ app.get('/api/seller/orders', protect, requireSeller, (req, res) => {
       f.expected_cod_amount, f.expected_cod_amount_minor, f.commission, f.commission_minor,
       f.seller_amount, f.seller_amount_minor, f.carrier_name, f.tracking_number,
       f.delivery_partner_name, f.delivery_partner_contacted_at, f.delivery_partner_pickup_at,
-      f.delivery_fee_quoted_at, f.delivery_deadline_at,
+      f.delivery_fee_quoted_at, f.delivery_deadline_at, f.delivery_report_outcome,
       f.seller_payout_status, f.seller_payout_due_at, f.seller_payout_reference, f.seller_payout_note,
       f.seller_payout_at,
       f.commission_payment_status, f.commission_reference, f.commission_due_at,

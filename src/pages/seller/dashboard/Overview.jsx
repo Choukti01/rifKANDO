@@ -9,6 +9,7 @@ import EmptyState from '../../../components/common/EmptyState';
 import LoadingSkeleton from '../../../components/common/LoadingSkeleton';
 import { useTranslation } from 'react-i18next';
 import { FirstListingActions } from '../../../components/common/ListingLaunch';
+import { sellerCodQueue } from '../../../utils/sellerCodQueue';
 
 const Overview = () => {
   const { t, i18n } = useTranslation();
@@ -16,6 +17,7 @@ const Overview = () => {
   const [stats, setStats] = useState({
     totalProducts: 0,
     totalOrders: 0,
+    actionOrders: 0,
     totalOrderValue: 0,
     totalViews: 0
   });
@@ -53,6 +55,7 @@ const Overview = () => {
         setStats({
           totalProducts: products.length,
           totalOrders: orders.length,
+          actionOrders: sellerCodQueue(orders).filter(entry => entry.group === 'action').length,
           totalOrderValue,
           totalViews
         });
@@ -122,6 +125,9 @@ const Overview = () => {
         <p>{hasPublishedListing === false ? t('sellerOverview.emptyLead') : t('sellerOverview.activeLead')}</p>
         {hasPublishedListing === false ? <FirstListingActions canCreateProduct={canCreateProduct} /> :
           <Link to={listingPath} className="seller-primary-action">{t('sellerOverview.manage')}</Link>}
+        {stats.actionOrders > 0 && <div><Link to="/seller/dashboard/orders?view=action" className="seller-primary-action">
+          {t('sellerCodQueue.action')} <bdi>({stats.actionOrders.toLocaleString(i18n.language)})</bdi>
+        </Link></div>}
       </div>
 
       {completedSteps < checklist.length && (

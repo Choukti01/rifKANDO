@@ -1,8 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircleIcon, ChatBubbleLeftRightIcon, ClockIcon, CubeIcon, TruckIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
 import { useTranslation } from 'react-i18next';
+import { formatCodMinor, readMinor } from '../../../utils/codPricing';
+import { codTimestamp, sellerCodBuyerPrice, sellerCodQueue } from '../../../utils/sellerCodQueue';
+import './sellerCodQueue.css';
 
 const statusConfig = (t) => ({
   pending_confirmation: { label: t('sellerCod.statuses.pending_confirmation'), icon: ClockIcon, tone: 'amber' },
@@ -14,43 +18,70 @@ const statusConfig = (t) => ({
   cancelled: { label: t('sellerCod.statuses.cancelled'), icon: XCircleIcon, tone: 'slate' },
 });
 
-const confirmationDeadline = (value, locale) => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+const formatDate = (value, locale, withTime = true) => {
+  const timestamp = codTimestamp(value);
+  if (!Number.isFinite(timestamp)) return '';
+  return new Date(timestamp).toLocaleString(locale, { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}), timeZone: 'Africa/Casablanca' });
 };
+
+const filters = ['all', 'action', 'waiting', 'closed'];
 
 const SellerOrders = () => {
   const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const filter = filters.includes(params.get('view')) ? params.get('view') : 'all';
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const q = key => t(`sellerCodQueue.${key}`);
   const [orders, setOrders] = useState([]);
   const [partner, setPartner] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [updating, setUpdating] = useState(null);
+  const [confirmCancel, setConfirmCancel] = useState(null);
+  const [now, setNow] = useState(Date.now);
+  const requestRef = useRef(null);
+  const actionRef = useRef(false);
 
   const loadOrders = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const { signal } = controller;
+    setRefreshing(true);
+    setConfirmCancel(null);
+    void api.get('/seller/cod-delivery-partner', { signal }).then(({ data }) => {
+      if (!signal.aborted) setPartner(data?.partner || null);
+    }).catch(() => { if (!signal.aborted) setPartner(null); });
     try {
-      const [ordersResponse, partnerResponse] = await Promise.all([
-        api.get('/seller/orders'),
-        api.get('/seller/cod-delivery-partner'),
-      ]);
-      setOrders(ordersResponse.data.orders || []);
-      setPartner(partnerResponse.data.partner || null);
-    } catch (error) {
-      console.error('Seller COD orders could not be loaded:', error);
-      toast.error(error.response?.data?.error || t('sellerCod.loadFailed'));
+      const { data } = await api.get('/seller/orders', { signal });
+      if (signal.aborted) return;
+      if (!Array.isArray(data?.orders)) throw new Error('Invalid orders response');
+      setOrders(data.orders);
+      setNow(Date.now());
+      setFailed(false);
+    } catch {
+      if (!signal.aborted) setFailed(true);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadOrders(); }, 0);
-    return () => window.clearTimeout(timer);
+    const tick = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => { window.clearTimeout(timer); window.clearInterval(tick); requestRef.current?.abort(); };
   }, [loadOrders]);
 
   const performAction = async (order, action) => {
+    if (actionRef.current || refreshing || failed) return;
+    actionRef.current = true;
     const fulfillmentId = order.fulfillment_id;
     setUpdating(fulfillmentId);
+    setConfirmCancel(null);
     try {
       await api.patch(`/seller/cod-fulfillments/${fulfillmentId}`, { action });
       toast.success({
@@ -59,21 +90,28 @@ const SellerOrders = () => {
         cancel: t('sellerCod.cancelledSuccess'),
       }[action] || t('sellerCod.updatedSuccess'));
       await loadOrders();
-    } catch (error) {
-      toast.error(error.response?.data?.error || t('sellerCod.updateFailed'));
+    } catch {
+      toast.error(t('sellerCod.updateFailed'));
+      await loadOrders();
     } finally {
+      actionRef.current = false;
       setUpdating(null);
     }
   };
 
   const sellerWhatsAppLink = (order) => {
-    if (!partner?.whatsappNumber) return '#';
+    if (!/^\d{7,15}$/.test(partner?.whatsappNumber || '')) return null;
     const message = t('sellerCod.whatsAppMessage', { name: partner.name, order: order.order_number, item: order.item_title || t('sellerCod.productOrder') });
     return `https://wa.me/${partner.whatsappNumber}?text=${encodeURIComponent(message)}`;
   };
 
-  const money = (value) => `${Number(value || 0).toLocaleString(i18n.language)} MAD`;
+  const money = (value) => value === null ? t('codPricing.unavailable') : formatCodMinor(value, locale);
   const statuses = statusConfig(t);
+  const queue = sellerCodQueue(orders, now);
+  const counts = { all: queue.length, action: 0, waiting: 0, closed: 0 };
+  for (const entry of queue) counts[entry.group] += 1;
+  const visible = filter === 'all' ? queue : queue.filter(entry => entry.group === filter);
+  const actionsDisabled = refreshing || failed || updating !== null;
   if (loading) return <div className="seller-orders-loading" aria-label={t('sellerCod.loading')} />;
 
   return (
@@ -84,18 +122,35 @@ const SellerOrders = () => {
           <h2>{t('sellerCod.title')}</h2>
           <p>{t('sellerCod.lead')}</p>
         </div>
-        <span className="seller-cod-orders__count">{t('sellerCod.count', { count: orders.length })}</span>
+        <button type="button" className="seller-cod-order__button seller-cod-order__button--quiet" disabled={refreshing || updating !== null} onClick={loadOrders}>{q('refresh')}</button>
       </header>
 
-      {orders.length === 0 ? (
+      {failed && <p role="alert" className="seller-cod-order__next">{q('refreshFailed')}</p>}
+      {orders.length > 0 && <div role="group" aria-label={q('filter')} className="seller-cod-order__filters">
+        {filters.map(value => <button type="button" key={value} aria-pressed={filter === value} onClick={() => {
+          setConfirmCancel(null);
+          setParams(current => {
+            const next = new URLSearchParams(current);
+            if (value === 'all') next.delete('view'); else next.set('view', value);
+            return next;
+          }, { replace: true });
+        }}>{q(value)} <bdi>{counts[value].toLocaleString(locale)}</bdi></button>)}
+      </div>}
+      {!failed && orders.length === 0 ? (
         <div className="seller-cod-orders__empty"><CubeIcon aria-hidden="true" /><h3>{t('sellerCod.emptyTitle')}</h3><p>{t('sellerCod.emptyText')}</p></div>
       ) : (
-        <div className="seller-cod-orders__list">
-          {orders.map((order) => {
-            const config = statuses[order.fulfillment_status] || statuses.pending_confirmation;
+        <div className="seller-cod-orders__list" aria-busy={refreshing}>
+          {!failed && !visible.length && <p className="seller-cod-orders__empty">{q('noResults')}</p>}
+          {visible.map(({ order, group, step, owner }) => {
+            const config = statuses[order.fulfillment_status] || { label: t('codPricing.unavailable'), icon: ClockIcon, tone: 'slate' };
             const StatusIcon = config.icon;
             const isBusy = updating === order.fulfillment_id;
-            const pickupRequested = Boolean(order.delivery_partner_contacted_at);
+            const buyerPrice = sellerCodBuyerPrice(order);
+            const payout = money(readMinor(order.seller_amount_minor, order.seller_amount));
+            const confirmBy = formatDate(order.confirmation_expires_at, locale);
+            const deadline = formatDate(order.delivery_deadline_at, locale);
+            const whatsapp = step === 'pickup' ? sellerWhatsAppLink(order) : null;
+            const canCancel = step === 'confirm' || (order.fulfillment_status === 'confirmed' && !order.delivery_partner_pickup_at);
             return (
               <article className="seller-cod-order" key={order.fulfillment_id}>
                 <div className="seller-cod-order__topline">
@@ -103,25 +158,31 @@ const SellerOrders = () => {
                   <span className={`seller-cod-order__status seller-cod-order__status--${config.tone}`}><StatusIcon aria-hidden="true" /> {config.label}</span>
                 </div>
 
-                <dl className="seller-cod-order__amounts"><div><dt>{t('sellerCod.buyerPays')}</dt><dd>{money(order.expected_cod_amount)}</dd></div><div><dt>{t('sellerCod.payout')}</dt><dd>{money(order.seller_amount)}</dd></div><div><dt>{t('sellerCod.created')}</dt><dd>{new Date(order.created_at).toLocaleDateString(i18n.language)}</dd></div></dl>
+                <dl className="seller-cod-order__amounts"><div><dt>{t(buyerPrice.state === 'historical' ? 'codPricing.orderAmount' : 'sellerCod.buyerPays')}</dt><dd>{['quoted', 'historical'].includes(buyerPrice.state) ? money(buyerPrice.total) : t(`codPricing.${buyerPrice.state}`)}</dd></div><div><dt>{t('sellerCod.payout')}</dt><dd>{buyerPrice.state === 'notPayable' || order.settlement_status === 'void' ? t('codPricing.notPayable') : payout}</dd></div><div><dt>{t('sellerCod.created')}</dt><dd>{formatDate(order.created_at, locale, false) || t('codPricing.unavailable')}</dd></div></dl>
 
-                {order.fulfillment_status === 'pending_confirmation' && <p className="seller-cod-order__deadline"><ClockIcon aria-hidden="true" /> {t('sellerCod.confirmBy', { date: confirmationDeadline(order.confirmation_expires_at, i18n.language) })}</p>}
+                <div className={`seller-cod-order__next is-${group}`}><strong>{q('next')}{owner !== 'none' && <> · {q(owner)}</>}</strong><p>{q(step === 'closed' ? 'closedStep' : step)}</p></div>
 
-                {order.fulfillment_status === 'pending_confirmation' && <div className="seller-cod-order__actions"><button className="seller-cod-order__button seller-cod-order__button--primary" disabled={isBusy} onClick={() => performAction(order, 'confirm')}>{isBusy ? t('sellerCod.saving') : t('sellerCod.confirmOrder')}</button><button className="seller-cod-order__button seller-cod-order__button--quiet" disabled={isBusy} onClick={() => performAction(order, 'cancel')}>{t('sellerCod.cancelOrder')}</button></div>}
+                {step === 'confirm' && confirmBy && <p className="seller-cod-order__tracking">{t('sellerCod.confirmBy', { date: confirmBy })}</p>}
+                {step === 'confirm' && <div className="seller-cod-order__actions seller-cod-order__actions--spaced"><button type="button" className="seller-cod-order__button seller-cod-order__button--primary" disabled={actionsDisabled || confirmCancel === order.fulfillment_id} onClick={() => performAction(order, 'confirm')}>{isBusy ? t('sellerCod.saving') : t('sellerCod.confirmOrder')}</button></div>}
 
-                {order.fulfillment_status === 'confirmed' && partner && (
+                {step === 'pickup' && (
                   <aside className="seller-cod-order__partner">
-                    <div><span>{t('sellerCod.deliveryPartner')}</span><h3>{partner.name}</h3><p>{t('sellerCod.contactPartner', { name: partner.name, network: partner.carrierNetwork })}</p><strong>{partner.displayPhone}</strong></div>
-                    {!pickupRequested ? <div className="seller-cod-order__partner-actions"><a href={sellerWhatsAppLink(order)} target="_blank" rel="noreferrer">{t('sellerCod.openWhatsApp')}</a><button className="seller-cod-order__button seller-cod-order__button--primary" disabled={isBusy} onClick={() => performAction(order, 'request_handoff')}>{isBusy ? t('sellerCod.saving') : t('sellerCod.requestPickup')}</button></div> : <p className="seller-cod-order__partner-confirmed"><CheckCircleIcon aria-hidden="true" /> {t('sellerCod.pickupRecorded')}</p>}
+                    <div><span>{t('sellerCod.deliveryPartner')}</span>{whatsapp ? <><h3>{partner.name}</h3><p>{t('sellerCod.contactPartner', { name: partner.name, network: partner.carrierNetwork })}</p></> : <p>{q('partnerUnavailable')}</p>}</div>
+                    <div className="seller-cod-order__partner-actions">{whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer">{t('sellerCod.openWhatsApp')}</a>}<button type="button" className="seller-cod-order__button seller-cod-order__button--primary" disabled={actionsDisabled || confirmCancel === order.fulfillment_id} onClick={() => performAction(order, 'request_handoff')}>{isBusy ? t('sellerCod.saving') : q('recordPickup')}</button></div>
                   </aside>
                 )}
-                {order.fulfillment_status === 'confirmed' && !order.delivery_partner_pickup_at && <div className="seller-cod-order__actions"><button className="seller-cod-order__button seller-cod-order__button--quiet" disabled={isBusy} onClick={() => performAction(order, 'cancel')}>{isBusy ? t('sellerCod.saving') : t('sellerCod.cancelBeforePickup')}</button></div>}
+                {canCancel && (confirmCancel === order.fulfillment_id ? <div className="seller-cod-order__next" role="group" aria-label={q('cancelTitle')}>
+                  <strong>{q('cancelTitle')}</strong><p>{q('cancelLead')}</p>
+                  <div className="seller-cod-order__actions seller-cod-order__actions--spaced">
+                    <button type="button" className="seller-cod-order__button seller-cod-order__button--quiet" onClick={() => setConfirmCancel(null)}>{q('keep')}</button>
+                    <button type="button" className="seller-cod-order__button seller-cod-order__button--danger" disabled={actionsDisabled} onClick={() => performAction(order, 'cancel')}>{t('sellerCod.cancelOrder')}</button>
+                  </div>
+                </div> : <div className="seller-cod-order__actions seller-cod-order__actions--spaced"><button type="button" className="seller-cod-order__button seller-cod-order__button--quiet" disabled={actionsDisabled} onClick={() => setConfirmCancel(order.fulfillment_id)}>{t(step === 'confirm' ? 'sellerCod.cancelOrder' : 'sellerCod.cancelBeforePickup')}</button></div>)}
 
                 {order.carrier_name && order.tracking_number && <p className="seller-cod-order__tracking">{t('sellerCod.deliveryNetwork')}: <strong>{order.carrier_name}</strong> · {t('sellerCod.tracking')}: <strong>{order.tracking_number}</strong></p>}
-                {order.delivery_deadline_at && <p className="seller-cod-order__tracking">{t('sellerCod.deadline', { date: new Date(order.delivery_deadline_at).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
-                {order.seller_payout_status === 'due' && <p className="seller-cod-order__payout">{t('sellerCod.payoutDue', { amount: money(order.seller_amount) })}</p>}
-                {order.seller_payout_status === 'paid' && <p className="seller-cod-order__payout is-paid">{t('sellerCod.payoutPaid', { amount: money(order.seller_amount), reference: order.seller_payout_reference })}</p>}
-                {order.commission_payment_status === 'due' && <p className="seller-cod-order__legacy">{t('sellerCod.legacy')}</p>}
+                {deadline && group !== 'closed' && <p className="seller-cod-order__tracking">{t('sellerCod.deadline', { date: deadline })}</p>}
+                {step === 'payout' && <p className="seller-cod-order__payout">{t('sellerCod.payoutDue', { amount: payout })}</p>}
+                {step === 'paid' && order.seller_payout_reference && <p className="seller-cod-order__payout is-paid">{t('sellerCod.payoutPaid', { amount: payout, reference: order.seller_payout_reference })}</p>}
                 {order.settlement_status === 'void' && <p className="seller-cod-order__void">{t('sellerCod.void')}</p>}
               </article>
             );

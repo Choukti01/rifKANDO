@@ -1,0 +1,12 @@
+.seller-cod-orders { min-width: 0; overflow-wrap: anywhere; }
+.seller-cod-order__filters { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.seller-cod-order__filters button { min-height: 44px; border: 1px solid #cddbe7; border-radius: .7rem; background: #fff; color: #304a63; padding: .45rem .75rem; font-weight: 700; }
+.seller-cod-order__filters button[aria-pressed='true'] { background: #e9f6ff; border-color: #168dd9; color: #075882; }
+.seller-cod-order__filters bdi { margin-inline-start: .3rem; font-variant-numeric: tabular-nums; }
+.seller-cod-order__next { border: 1px solid #dbe6ef; border-inline-start: 3px solid #b4c9dc; background: #f7fafc; border-radius: .65rem; padding: .75rem 1rem; margin-block: .75rem; }
+.seller-cod-order__next.is-action { background: #f3faff; border-inline-start-color: #168dd9; }
+.seller-cod-order__next p { margin: .25rem 0 0; color: #42556d; }
+.seller-cod-order__actions--spaced { margin-block-start: .75rem; }
+.seller-cod-order__actions .seller-cod-order__button--danger { color: #fff; background: #a72e27; }
+.seller-cod-orders :is(button, a):focus-visible { outline: 2px solid #075882; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .seller-orders-loading[aria-label] { animation: none; } }

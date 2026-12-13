@@ -209,6 +209,12 @@ async function run() {
     });
     assert.equal(deleteShipped.status, 409, 'a linked listing cannot be deleted while its parcel is in transit');
     await cod.reportDeliveryOutcome({ fulfillmentId: returnFulfillment.id, operationsUserId: operationsUser.id, outcome: 'refused', note: 'Buyer refused.' });
+    const sellerQueue = await request(port, '/api/seller/orders', { cookies: sellerSession.cookies });
+    assert.equal(sellerQueue.status, 200);
+    assert.equal(sellerQueue.headers.get('cache-control'), 'private, no-store');
+    const reportedParcel = (await sellerQueue.json()).orders.find(row => Number(row.fulfillment_id) === Number(returnFulfillment.id));
+    assert.equal(reportedParcel.fulfillment_status, 'shipped', 'a report does not finalize fulfillment');
+    assert.equal(reportedParcel.delivery_report_outcome, 'refused', 'seller queue can show that the report is awaiting review');
     await cod.recordException({ fulfillmentId: returnFulfillment.id, financeUserId: financeUser.id, status: 'refused', note: 'Verified refusal.' });
     assert.equal((await getRow('SELECT stock FROM products WHERE id = ?', [scarce.lastID])).stock, 0, 'refusal alone does not restore stock');
     await cod.recordException({ fulfillmentId: returnFulfillment.id, financeUserId: financeUser.id, status: 'returned', note: 'Returned to seller.' });

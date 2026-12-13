@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { codPricing } from './codPricing';
+import { sellerCodFrench, sellerCodQueue } from './sellerCodQueue';
 import { catalogDiscovery } from './catalogDiscovery';
 
 export const resources = {
@@ -1028,6 +1029,8 @@ const reviewsUnavailable = {
 const playVideo = { en: 'Play video', fr: 'Lire la vidéo', ar: 'تشغيل الفيديو' };
 for (const language of ['en', 'fr', 'ar']) {
   resources[language].translation.codPricing = codPricing[language];
+  resources[language].translation.sellerCodQueue = sellerCodQueue[language];
+  if (language === 'fr') resources[language].translation.sellerCod = sellerCodFrench;
   resources[language].translation.catalogDiscovery = catalogDiscovery[language];
   resources[language].translation.common.reviewsUnavailable = reviewsUnavailable[language];
   resources[language].translation.gallery ??= {};
