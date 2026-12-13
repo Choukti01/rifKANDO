@@ -234,6 +234,7 @@ const createServiceRoutes = ({
           VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(service_order_id) DO NOTHING`, [order.id, order.buyer_id, order.provider_id, amounts.amountMinor, amounts.commissionMinor, amounts.providerPayoutMinor]);
         return { bank, amounts, orderNumber: order.order_number, payment: await paymentForOrder(transaction, order.id) };
       });
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, instructions: { method: 'bank_transfer', currency: 'MAD', amount: Money.fromMinor(result.amounts.amountMinor), account_holder: result.bank.accountHolder, bank_name: result.bank.bankName, rib: result.bank.rib, reference: result.orderNumber, notice: 'Transfer exactly this amount and use the service request number as the transfer reference. rifKANDO verifies received funds before work starts.' }, payment: { status: result.payment.payment_status, transfer_reference: result.payment.transfer_reference || '' } });
     } catch (error) { if (error.statusCode) return res.status(error.statusCode).json({ error: error.message }); return next(error); }
   });
@@ -248,8 +249,8 @@ const createServiceRoutes = ({
         if (order.status !== 'accepted') { const error = new Error('This service request is not awaiting payment.'); error.statusCode = 409; throw error; }
         const payment = await paymentForOrder(transaction, order.id);
         if (!payment) { const error = new Error('Open the bank transfer instructions first.'); error.statusCode = 409; throw error; }
-        if (payment.payment_status === 'verified') { const error = new Error('This transfer has already been verified.'); error.statusCode = 409; throw error; }
-        await run(transaction, `UPDATE service_payment_transfers SET transfer_reference = ?, buyer_note = ?, payment_status = 'submitted', submitted_at = CURRENT_TIMESTAMP, verified_at = NULL, verified_by = NULL, verification_note = '', updated_at = CURRENT_TIMESTAMP WHERE service_order_id = ? AND payment_status IN ('awaiting_payment', 'rejected')`, [reference, note, order.id]);
+        const updated = await run(transaction, `UPDATE service_payment_transfers SET transfer_reference = ?, buyer_note = ?, payment_status = 'submitted', submitted_at = CURRENT_TIMESTAMP, verified_at = NULL, verified_by = NULL, verification_note = '', updated_at = CURRENT_TIMESTAMP WHERE service_order_id = ? AND payment_status IN ('awaiting_payment', 'rejected')`, [reference, note, order.id]);
+        if (updated.changes !== 1) { const error = new Error('This transfer is already submitted or is no longer awaiting payment.'); error.statusCode = 409; throw error; }
         return order;
       });
       notify({ userId: changed.provider_id, kind: 'service.payment_submitted', title: 'Client payment awaiting verification', body: `The client submitted a bank transfer reference for “${changed.service_title}”. Work starts after rifKANDO verifies it.`, href: '/seller/dashboard/services', metadata: { serviceOrderId: changed.id } });
@@ -275,6 +276,7 @@ const createServiceRoutes = ({
         LEFT JOIN service_provider_payout_profiles spp ON spp.user_id = spt.provider_id
         ORDER BY CASE WHEN sd.status IN ('open', 'in_review') THEN 0 WHEN spt.payment_status = 'submitted' THEN 1 WHEN spt.payout_status = 'due' THEN 2 ELSE 3 END, spt.updated_at DESC, spt.id DESC`);
       await auditService?.recordFromRequest(req, { action: 'finance.service_reconciliation_viewed', resourceType: 'service_payment_transfer', metadata: { resultCount: transfers.length } });
+      res.set('Cache-Control', 'private, no-store');
       return res.json({ success: true, transfers: transfers.map((transfer) => ({ ...transfer, amount: Money.fromMinor(transfer.amount_minor), commission: Money.fromMinor(transfer.commission_minor), provider_payout: Money.fromMinor(transfer.provider_payout_minor) })) });
     } catch (error) { return next(error); }
   });
@@ -294,11 +296,12 @@ const createServiceRoutes = ({
           const error = new Error('Record the real buyer refund reference before resolving in the buyer’s favor.'); error.statusCode = 422; throw error;
         }
         const nextStatus = action === 'review' ? 'in_review' : action === 'resolve_buyer' ? 'resolved_buyer' : action === 'resolve_provider' ? 'resolved_provider' : 'closed';
-        await run(transaction, `UPDATE service_disputes SET status = ?, resolution_note = ?, resolution_reference = ?,
-          resolved_by = CASE WHEN ? IN ('resolved_buyer', 'resolved_provider', 'closed') THEN ? ELSE NULL END,
+        const updated = await run(transaction, `UPDATE service_disputes SET status = ?, resolution_note = ?, resolution_reference = ?,
+          resolved_by = ?,
           resolved_at = CASE WHEN ? IN ('resolved_buyer', 'resolved_provider', 'closed') THEN CURRENT_TIMESTAMP ELSE NULL END,
-          updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [nextStatus, req.body.note, req.body.reference || '', nextStatus, req.user.id, nextStatus, dispute.id]);
+          updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN ('open', 'in_review')`,
+        [nextStatus, req.body.note, req.body.reference || '', action === 'review' ? null : req.user.id, nextStatus, dispute.id]);
+        if (updated.changes !== 1) { const error = new Error('This service dispute is already closed.'); error.statusCode = 409; throw error; }
         await run(transaction, 'INSERT INTO service_dispute_events (dispute_id, actor_id, event_type, body) VALUES (?, ?, ?, ?)', [dispute.id, req.user.id, action, req.body.note]);
         if (action === 'resolve_buyer') {
           await run(transaction, `UPDATE service_payment_transfers SET payment_status = 'refunded', payout_status = 'withheld',
@@ -329,7 +332,8 @@ const createServiceRoutes = ({
         if (!payment) { const error = new Error('Service payment record not found.'); error.statusCode = 404; throw error; }
         if (payment.payment_status !== 'submitted') { const error = new Error('Only a submitted transfer can be verified or rejected.'); error.statusCode = 409; throw error; }
         const nextStatus = action === 'verify' ? 'verified' : 'rejected';
-        await run(transaction, `UPDATE service_payment_transfers SET payment_status = ?, verified_at = CASE WHEN ? = 'verified' THEN CURRENT_TIMESTAMP ELSE NULL END, verified_by = ?, verification_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'submitted'`, [nextStatus, nextStatus, req.user.id, note, payment.id]);
+        const updated = await run(transaction, `UPDATE service_payment_transfers SET payment_status = ?, verified_at = CASE WHEN ? = 'verified' THEN CURRENT_TIMESTAMP ELSE NULL END, verified_by = ?, verification_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'submitted'`, [nextStatus, nextStatus, req.user.id, note, payment.id]);
+        if (updated.changes !== 1) { const error = new Error('This transfer has already been processed.'); error.statusCode = 409; throw error; }
         return { ...payment, payment_status: nextStatus };
       });
       await auditService?.recordFromRequest(req, { action: `finance.service_transfer_${action}d`, resourceType: 'service_payment_transfer', resourceId: req.params.id, metadata: { serviceOrderId: changed.service_order_id } });
@@ -356,8 +360,9 @@ const createServiceRoutes = ({
         if (payment.payout_status !== 'due') { const error = new Error('This provider payout is not currently due. Review any service dispute before continuing.'); error.statusCode = 409; throw error; }
         if (['open', 'in_review'].includes(payment.dispute_status)) { const error = new Error('A provider payout is blocked while this service dispute is open.'); error.statusCode = 409; throw error; }
         if (!payment.payout_profile_user_id) { const error = new Error('The provider must complete their private payout profile before rifKANDO can record a payout.'); error.statusCode = 409; throw error; }
-        if (payment.payout_status === 'paid') { const error = new Error('This provider payout is already recorded.'); error.statusCode = 409; throw error; }
-        await run(transaction, `UPDATE service_payment_transfers SET payout_status = 'paid', payout_reference = ?, payout_note = ?, paid_at = CURRENT_TIMESTAMP, paid_by = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [reference, note, req.user.id, payment.id]);
+        const updated = await run(transaction, `UPDATE service_payment_transfers SET payout_status = 'paid', payout_reference = ?, payout_note = ?, paid_at = CURRENT_TIMESTAMP, paid_by = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND payment_status = 'verified' AND payout_status = 'due'`, [reference, note, req.user.id, payment.id]);
+        if (updated.changes !== 1) { const error = new Error('This provider payout is no longer due.'); error.statusCode = 409; throw error; }
         return payment;
       });
       await auditService?.recordFromRequest(req, { action: 'finance.service_provider_payout_recorded', resourceType: 'service_payment_transfer', resourceId: req.params.id, metadata: { serviceOrderId: changed.service_order_id } });

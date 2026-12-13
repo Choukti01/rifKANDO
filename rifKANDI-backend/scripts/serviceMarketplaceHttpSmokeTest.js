@@ -7,8 +7,22 @@ const path = require('node:path');
 
 const testDirectory = path.join(os.tmpdir(), `rifkando-service-marketplace-${crypto.randomUUID()}`);
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_ENGINE = 'sqlite';
-process.env.DATABASE_PATH = path.join(testDirectory, 'rifkando.db');
+process.env.APP_ENV = 'test';
+if (process.env.SERVICES_TEST_DATABASE_URL) {
+  const url = new URL(process.env.SERVICES_TEST_DATABASE_URL);
+  assert.equal(url.protocol, 'postgresql:');
+  assert.equal(url.hostname, '127.0.0.1', 'Services tests require disposable loopback PostgreSQL');
+  assert.equal(url.pathname, '/service_payment_test');
+  assert.equal(url.search, '');
+  process.env.DATABASE_ENGINE = 'postgres';
+  process.env.DATABASE_URL = url.href;
+  process.env.POSTGRES_SSL = 'false';
+} else {
+  process.env.DATABASE_ENGINE = 'sqlite';
+  process.env.DATABASE_PATH = path.join(testDirectory, 'rifkando.db');
+}
+process.env.FEATURE_FLAGS = 'services=true,cmi_payments=false,wallet_payments=false';
+process.env.OBJECT_STORAGE_DRIVER = 'local';
 process.env.JWT_SECRET = 'service-marketplace-test-secret-that-is-long-enough';
 process.env.SESSION_SECRET = 'service-marketplace-session-secret-that-is-long-enough';
 process.env.CLIENT_URL = 'https://www.rifkando.test';
@@ -51,9 +65,16 @@ const fetchJson = async (port, pathname, options = {}) => {
   const response = await fetch(`http://127.0.0.1:${port}${pathname}`, options);
   return { response, body: await response.json() };
 };
+const postJson = (port, pathname, headers, payload) => fetchJson(port, pathname, {
+  method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+});
+const getRow = (sql, params = []) => new Promise((resolve, reject) => {
+  db.get(sql, params, (error, row) => (error ? reject(error) : resolve(row)));
+});
 
 async function run() {
   await db.ready;
+  assert.equal(Number((await getRow('SELECT COUNT(*) AS count FROM users')).count), 0, 'Refusing to modify a nonempty test database');
   const seller = await createUser('Service Provider', 'seller');
   const buyer = await createUser('Service Client', 'buyer');
   const secondBuyer = await createUser('Second Client', 'buyer');
@@ -194,25 +215,52 @@ async function run() {
       method: 'PATCH', headers: { ...sellerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }),
     });
     assert.equal(blockedStart.response.status, 409, 'provider cannot begin before a bank transfer is verified');
+    const initialQueue = await fetchJson(port, '/api/admin/service-reconciliation', { headers: founderHeaders });
+    assert.equal(initialQueue.response.status, 200);
+    const pending = initialQueue.body.transfers.find((transfer) => Number(transfer.service_order_id) === Number(requestId));
+    assert.equal(pending?.payment_status, 'awaiting_payment', 'acceptance queues the transfer before the buyer submits anything');
     const instructions = await fetchJson(port, `/api/service-orders/${requestId}/payment-instructions`, {
       method: 'POST', headers: buyerHeaders,
     });
     assert.equal(instructions.response.status, 200, 'buyer can open bank transfer instructions after acceptance');
+    assert.equal(instructions.response.headers.get('cache-control'), 'private, no-store');
     assert.equal(instructions.body.instructions.amount, 600, 'payment amount uses the selected package amount');
     assert.equal(instructions.body.instructions.rib, process.env.SELLER_COMMISSION_RIB, 'bank details originate only from server configuration');
     const submitTransfer = await fetchJson(port, `/api/service-orders/${requestId}/payment-submission`, {
       method: 'POST', headers: { ...buyerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ transferReference: 'ATW-TEST-2026-001', note: 'Transferred from the client account.' }),
     });
     assert.equal(submitTransfer.response.status, 200, 'buyer can submit a transfer reference for review');
+    const submissionPath = `/api/service-orders/${requestId}/payment-submission`;
+    const duplicateSubmission = await postJson(port, submissionPath, buyerHeaders, { transferReference: 'REPLACE-ORIGINAL' });
+    assert.equal(duplicateSubmission.response.status, 409, 'duplicate submission is not reported as a new success');
     const unauthorizedReconciliation = await fetchJson(port, '/api/admin/service-reconciliation', { headers: sellerHeaders });
     assert.equal(unauthorizedReconciliation.response.status, 403, 'provider cannot access private service reconciliation');
     const reconciliation = await fetchJson(port, '/api/admin/service-reconciliation', { headers: founderHeaders });
     assert.equal(reconciliation.response.status, 200, 'named founder can access service reconciliation');
+    assert.equal(reconciliation.response.headers.get('cache-control'), 'private, no-store');
     assert.equal(reconciliation.body.transfers[0].payment_status, 'submitted', 'submitted transfer is visible to the founder');
-    const verified = await fetchJson(port, `/api/admin/service-reconciliation/${reconciliation.body.transfers[0].id}/verify`, {
-      method: 'POST', headers: { ...founderHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', note: 'Matched to the bank account.' }),
+    assert.equal(reconciliation.body.transfers[0].transfer_reference, 'ATW-TEST-2026-001');
+    const transferId = reconciliation.body.transfers[0].id;
+    const verifyPath = `/api/admin/service-reconciliation/${transferId}/verify`;
+    const payoutPath = `/api/admin/service-reconciliation/${transferId}/payout`;
+    assert.equal((await postJson(port, verifyPath, sellerHeaders, { action: 'verify' })).response.status, 403);
+    const rejected = await postJson(port, verifyPath, founderHeaders, { action: 'reject', note: 'Bank statement amount did not match the order.' });
+    assert.equal(rejected.response.status, 200, 'finance can reject a mismatched transfer after checking the bank');
+    const startAfterRejection = await fetchJson(port, `/api/service-orders/${requestId}/status`, {
+      method: 'PATCH', headers: { ...sellerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }),
     });
-    assert.equal(verified.response.status, 200, 'founder can verify a submitted transfer');
+    assert.equal(startAfterRejection.response.status, 409, 'rejected payment does not unlock work');
+    const corrected = await postJson(port, submissionPath, buyerHeaders, { transferReference: 'ATW-TEST-CORRECTED', amount: 1, currency: 'USD' });
+    assert.equal(corrected.response.status, 200, 'buyer can correct a rejected transfer');
+    const afterCorrection = await getRow('SELECT amount_minor, payment_status FROM service_payment_transfers WHERE id = ?', [transferId]);
+    assert.equal(Number(afterCorrection.amount_minor), 60000, 'buyer input cannot change the agreed amount');
+    assert.equal(afterCorrection.payment_status, 'submitted', 'buyer submission cannot verify the transfer');
+    const instructionsAfterCorrection = await fetchJson(port, `/api/service-orders/${requestId}/payment-instructions`, { method: 'POST', headers: buyerHeaders });
+    assert.equal(instructionsAfterCorrection.body.instructions.currency, 'MAD', 'manual transfers are MAD-only');
+    const verifications = await Promise.all([1, 2].map(() =>
+      postJson(port, verifyPath, founderHeaders, { action: 'verify', note: 'Matched to the bank account.' })));
+    assert.deepEqual(verifications.map(({ response }) => response.status).sort(), [200, 409], 'concurrent verification has exactly one winner');
+    assert.equal((await postJson(port, payoutPath, founderHeaders, { payoutReference: 'PREMATURE-PAYOUT' })).response.status, 409, 'verified but incomplete work cannot be paid out');
     const startAfterVerification = await fetchJson(port, `/api/service-orders/${requestId}/status`, {
       method: 'PATCH', headers: { ...sellerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start', note: 'Payment verified; work has started.' }),
     });
@@ -263,12 +311,18 @@ async function run() {
     const heldDisputes = await fetchJson(port, '/api/admin/service-reconciliation', { headers: founderHeaders });
     assert.equal(heldDisputes.response.status, 200);
     assert.equal(heldDisputes.body.transfers[0].payout_status, 'withheld', 'an open dispute holds provider settlement');
+    assert.equal((await postJson(port, payoutPath, founderHeaders, { payoutReference: 'DISPUTED-PAYOUT' })).response.status, 409);
     const resolvedDispute = await fetchJson(port, `/api/admin/service-disputes/${openedDispute.body.dispute.id}/resolve`, {
       method: 'POST', headers: { ...founderHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({
         action: 'resolve_provider', note: 'The delivery evidence meets the agreed service scope.', reference: '',
       }),
     });
     assert.equal(resolvedDispute.response.status, 200, 'founder can resolve a service dispute with an auditable note');
+    const resolvedRecord = await getRow('SELECT status, resolved_by FROM service_disputes WHERE id = ?', [openedDispute.body.dispute.id]);
+    assert.equal(resolvedRecord.status, 'resolved_provider');
+    assert.equal(Number(resolvedRecord.resolved_by), Number(founder.id), 'record the finance actor on both database engines');
+    assert.equal((await postJson(port, `/api/admin/service-disputes/${openedDispute.body.dispute.id}/resolve`, founderHeaders,
+      { action: 'resolve_buyer', note: 'A closed dispute must not become a refund.', reference: 'NO-REFUND' })).response.status, 409);
     const completion = await fetchJson(port, `/api/service-orders/${requestId}/status`, {
       method: 'PATCH', headers: { ...buyerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'complete', note: 'The final result is approved.' }),
     });
@@ -277,10 +331,15 @@ async function run() {
     const duePayouts = await fetchJson(port, '/api/admin/service-reconciliation', { headers: founderHeaders });
     assert.equal(duePayouts.response.status, 200);
     assert.equal(duePayouts.body.transfers[0].payout_status, 'due', 'provider payout becomes due only after buyer completion');
-    const payout = await fetchJson(port, `/api/admin/service-reconciliation/${duePayouts.body.transfers[0].id}/payout`, {
-      method: 'POST', headers: { ...founderHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ payoutReference: 'SELLER-TEST-001', note: 'Transferred to the provider.' }),
-    });
-    assert.equal(payout.response.status, 200, 'founder can record a post-completion seller payout');
+    const payoutReferences = ['SELLER-TEST-001', 'SELLER-TEST-002'];
+    const payouts = await Promise.all(payoutReferences.map((payoutReference) =>
+      postJson(port, payoutPath, founderHeaders, { payoutReference, note: 'Transferred to the provider.' })));
+    assert.deepEqual(payouts.map(({ response }) => response.status).sort(), [200, 409], 'concurrent payout recording has exactly one winner');
+    const settled = await getRow('SELECT payout_status, payout_reference, commission_minor, provider_payout_minor FROM service_payment_transfers WHERE id = ?', [transferId]);
+    assert.equal(settled.payout_status, 'paid');
+    assert.equal(settled.payout_reference, payoutReferences[payouts.findIndex(({ response }) => response.status === 200)]);
+    assert.equal(Number(settled.commission_minor), 3000);
+    assert.equal(Number(settled.provider_payout_minor), 57000);
 
     const review = await fetchJson(port, `/api/service-orders/${requestId}/review`, {
       method: 'POST', headers: { ...buyerHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify({ rating: 5, comment: 'Clear communication and a useful final result.' }),
@@ -306,7 +365,7 @@ async function run() {
   } finally {
     await stopServer(server);
   }
-  console.log('Service marketplace workflow smoke test passed.');
+  console.log('Service marketplace workflow smoke test passed (%s).', process.env.DATABASE_ENGINE);
 }
 
 run()
