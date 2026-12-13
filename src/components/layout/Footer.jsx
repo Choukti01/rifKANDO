@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { TARIFIT } from '../../i18n/tarifit'
 
 const Footer = () => {
   const currentYear = new Date().getFullYear()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [footerVisible, setFooterVisible] = useState(false)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
@@ -33,7 +34,7 @@ const Footer = () => {
         { name: t('nav.products'), path: '/products' },
         { name: t('nav.courses'), path: '/courses' },
         { name: t('nav.services'), path: '/services' },
-        { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market' },
+        { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market', lang: i18n.language === TARIFIT ? TARIFIT : undefined },
         { name: t('findit.navigation'), path: '/findit' },
       ],
     },
@@ -91,7 +92,7 @@ const Footer = () => {
                 <ul className="footer-links">
                   {section.links.map((link) => (
                     <li key={link.name}>
-                      <Link to={link.path} className="footer-link">{link.name}</Link>
+                      <Link to={link.path} className="footer-link" lang={link.lang}>{link.name}</Link>
                     </li>
                   ))}
                 </ul>

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 describe('rifKANDO localization startup integrity', () => {
   it('loads every supported language without an initialization failure', () => {
-    expect(Object.keys(resources).sort()).toEqual(['ar', 'en', 'fr']);
+    expect(Object.keys(resources).sort()).toEqual(['ar', 'en', 'fr', 'rif']);
 
-    for (const locale of Object.keys(resources)) {
+    for (const locale of ['ar', 'en', 'fr']) {
       const translation = resources[locale].translation;
       expect(translation).toBeTruthy();
       expect(translation.common).toBeTruthy();
@@ -15,6 +15,14 @@ describe('rifKANDO localization startup integrity', () => {
       expect(translation.productDetails).toBeTruthy();
       expect(translation.productDetails.review).toBeTruthy();
       expect(i18n.getResourceBundle(locale, 'translation')).toBeTruthy();
+    }
+  });
+
+  it('keeps the Tarifit preview opt-in and falls back on high-stakes wording', () => {
+    expect(i18n.t('nav.mida', { lng: 'rif', fallbackLng: false })).toBe('Macca');
+    expect(i18n.t('tarifitPreview.greeting', { lng: 'rif' })).toBe('Azul!');
+    for (const key of ['auth.signIn', 'codPricing.finalAmount', 'sellerCod.cancelOrder', 'findit.form.publish']) {
+      expect(i18n.t(key, { lng: 'rif' })).toBe(i18n.t(key, { lng: 'en', fallbackLng: false }));
     }
   });
 

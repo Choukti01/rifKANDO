@@ -96,6 +96,7 @@ import NotFoundPage from './components/common/NotFoundPage'
 import WaveDivider from './components/common/WaveDivider'
 import RouteSeo from './components/seo/RouteSeo'
 import LocalizedBrand from './components/common/LocalizedBrand'
+import TarifitPreview from './components/common/TarifitPreview'
 import { API_ORIGIN } from './config/apiUrl'
 
 const PageLoadingFallback = () => (
@@ -161,6 +162,7 @@ function AppContent() {
               {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
                 {!isWorkspaceRoute && <WaveDivider className="app-header-wave" tone="soft" />}
+                <TarifitPreview />
                 <WelcomeGuide />
                 <PageTransition key={transitionKey}>
                     <Suspense fallback={<PageLoadingFallback />}>

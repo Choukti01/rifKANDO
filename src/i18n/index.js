@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import { codPricing } from './codPricing';
 import { sellerCodFrench, sellerCodQueue } from './sellerCodQueue';
 import { catalogDiscovery } from './catalogDiscovery';
+import { TARIFIT, tarifit } from './tarifit';
 
 export const resources = {
   en: { translation: { common: { search: 'Search products, courses, services...', profile: 'My Profile', dashboard: 'Seller Dashboard', login: 'Continue with Google', logout: 'Logout', loading: 'Loading...', backToTop: 'Back to top ↑', allRightsReserved: 'All rights reserved.' }, nav: { products: 'Products', courses: 'Courses', services: 'Services', digital: 'Digital', bookings: 'Bookings', favorites: 'Favorites', cart: 'Cart', menu: 'Menu' }, footer: { kicker: 'ONE PLACE. MANY POSSIBILITIES.', description: 'Products, courses, services, Food Market, and FINDiT. One trusted marketplace built in Morocco for opportunity everywhere.', marketplace: 'Marketplace', sellers: 'For Sellers', support: 'Support', startSelling: 'Start Selling', sellerGuidelines: 'Seller Guidelines', pricing: 'Pricing', helpCenter: 'Help Center', contactUs: 'Contact Us', terms: 'Terms of Service', privacy: 'Privacy Policy', shop: 'Shop', learn: 'Learn', hire: 'Hire', book: 'Book' }, home: { welcome: 'Welcome to', description: 'Quality products, trusted professionals, and FINDit requests from Morocco to the world.', startShopping: 'Start Shopping', becomeSeller: 'Become a Seller', explore: 'Explore', categories: 'Categories', featured: 'Featured Items', viewAll: 'View All', ready: 'Ready to start selling?', join: 'Start selling with rifKANDO' } } },
@@ -1036,20 +1037,24 @@ for (const language of ['en', 'fr', 'ar']) {
   resources[language].translation.gallery ??= {};
   resources[language].translation.gallery.playVideo = playVideo[language];
 }
-const supportedLanguages = ['en', 'fr', 'ar'];
-const savedLanguage = localStorage.getItem('rifkando_language');
+resources[TARIFIT] = { translation: tarifit };
+const supportedLanguages = ['en', 'fr', 'ar', TARIFIT];
+let savedLanguage;
+try { savedLanguage = localStorage.getItem('rifkando_language'); } catch { /* Storage may be disabled. */ }
 const initialLanguage = supportedLanguages.includes(savedLanguage) ? savedLanguage : 'en';
 
-i18n.use(initReactI18next).init({ resources, lng: initialLanguage, fallbackLng: 'en', interpolation: { escapeValue: false }, react: { useSuspense: false } });
+i18n.use(initReactI18next).init({ resources, supportedLngs: supportedLanguages, lng: initialLanguage, fallbackLng: 'en', interpolation: { escapeValue: false }, react: { useSuspense: false } });
 
 const applyDocumentLanguage = (language) => {
-  document.documentElement.lang = language;
+  // The preview still consists mostly of English. Mark the Tarifit snippets
+  // individually so assistive technology reads fallback messages correctly.
+  document.documentElement.lang = language === TARIFIT ? 'en' : language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
 };
 
 applyDocumentLanguage(initialLanguage);
 i18n.on('languageChanged', (language) => {
-  localStorage.setItem('rifkando_language', language);
+  try { localStorage.setItem('rifkando_language', language); } catch { /* The current session can still change language. */ }
   applyDocumentLanguage(language);
 });
 

@@ -1,0 +1,14 @@
+.tarifit-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .65rem;
+  max-width: 72rem;
+  margin: .5rem auto;
+  padding: .45rem 1rem;
+  border-inline-start: 3px solid var(--color-brand-blue);
+  background: var(--color-brand-surface);
+  color: #304a63;
+  font-size: .87rem;
+  line-height: 1.45;
+}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon, UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import useAuth from '../../hooks/useAuth';
 import LanguageSwitcher from '../LanguageSwitcher';
+import { TARIFIT } from '../../i18n/tarifit';
 import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +14,7 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const { user, logout, isAuthenticated } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const dropdownRef = useRef(null);
 
@@ -64,7 +65,7 @@ const Navbar = () => {
     { name: t('nav.products'), path: '/products' },
     { name: t('nav.courses'), path: '/courses' },
     { name: t('nav.services'), path: '/services' },
-    { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market' },
+    { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market', lang: i18n.language === TARIFIT ? TARIFIT : undefined },
     { name: t('findit.navigation'), path: '/findit' },
   ];
   const isSeller = user?.role === 'seller' || user?.roles?.includes('seller');
@@ -92,7 +93,7 @@ const Navbar = () => {
             {/* Desktop Navigation */}
             <div className="nav-links-desktop">
               {navLinks.map(link => (
-                <Link key={link.name} to={link.path} className="nav-link">
+                <Link key={link.path} to={link.path} className="nav-link" lang={link.lang}>
                   {link.name}
                 </Link>
               ))}
@@ -114,7 +115,7 @@ const Navbar = () => {
 
             {/* Icons */}
             <div className="nav-icons">
-              {/* Language Switcher (now only EN/AR) */}
+              {/* Language switcher */}
               <div className="desktop-language-switcher"><LanguageSwitcher /></div>
 
               {isAuthenticated && <NotificationCenter />}
@@ -180,7 +181,7 @@ const Navbar = () => {
               />
             </form>
             {navLinks.map(link => (
-              <Link key={link.name} to={link.path} className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>
+              <Link key={link.path} to={link.path} className="mobile-nav-link" lang={link.lang} onClick={() => setIsMenuOpen(false)}>
                 {link.name}
               </Link>
             ))}
@@ -643,6 +644,7 @@ const Navbar = () => {
           background: rgba(135, 206, 235, 0.2);
           color: #87CEEB;
         }
+        .lang-btn:focus-visible { outline: 2px solid var(--color-brand-action); outline-offset: 2px; }
         @media (prefers-color-scheme: dark) {
           .lang-btn {
             color: #e5e5e5;
@@ -655,7 +657,9 @@ const Navbar = () => {
         .mobile-lang-section .language-switcher {
           margin: 0;
           justify-content: center;
+          flex-wrap: wrap;
         }
+        .mobile-lang-section .lang-btn { min-height: 44px; min-width: 44px; }
 
         /* Tablet widths use the touch-first menu. Five product links, search, language,
            notifications, and account controls do not fit reliably in an iPad portrait bar. */

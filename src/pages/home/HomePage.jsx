@@ -13,7 +13,7 @@ const ACTIVE_MARKETPLACE_SECTIONS = Object.freeze(['products', 'findit', 'servic
 
 const HomePage = () => {
   const { t, i18n = {} } = useTranslation();
-  const { mida } = useMidaI18n();
+  const { mida, nameLanguage } = useMidaI18n();
   const [featuredItems, setFeaturedItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [galleryItem, setGalleryItem] = useState(null);
@@ -101,7 +101,7 @@ const HomePage = () => {
     { name: t('nav.products'), icon: ShoppingBagIcon, path: '/products', color: 'var(--color-brand-blue)', count: stats.productsCount, available: productDataAvailable },
     { name: t('nav.courses'), icon: AcademicCapIcon, path: '/courses', color: 'var(--color-brand-blue)', count: stats.coursesCount, available: courseDataAvailable },
     { name: t('nav.services'), icon: WrenchScrewdriverIcon, path: '/services', color: 'var(--color-brand-blue)', count: stats.servicesCount, available: serviceDataAvailable },
-    { name: mida.name, icon: ShoppingCartIcon, path: '/food-market', color: 'var(--color-brand-blue)', count: stats.midaCount, available: midaDataAvailable },
+    { name: mida.name, lang: nameLanguage, icon: ShoppingCartIcon, path: '/food-market', color: 'var(--color-brand-blue)', count: stats.midaCount, available: midaDataAvailable },
     { name: t('findit.navigation'), icon: MagnifyingGlassIcon, path: '/findit', color: 'var(--color-brand-blue)', count: stats.finditRequestsCount, countLabel: t('availability.openRequests'), available: finditDataAvailable },
   ];
 
@@ -176,11 +176,11 @@ const HomePage = () => {
             {categories.map((cat) => {
               const Icon = cat.icon;
               return (
-                <Link key={cat.name} to={cat.path} className="category-card">
+                <Link key={cat.path} to={cat.path} className="category-card">
                   <div className="category-icon">
                     <Icon className="category-icon-svg" />
                   </div>
-                  <h3 className="category-name">{cat.name}</h3>
+                  <h3 className="category-name" lang={cat.lang}>{cat.name}</h3>
                   <p className={`category-count ${cat.underDevelopment ? 'category-count-coming' : ''}`}>
                     {loading || (cat.available && cat.count === 0) ? t('home.exploreSection') : cat.underDevelopment ? t('launch.shortLabel') : cat.available === false || !Number.isFinite(cat.count) ? t('availability.liveData') : `${cat.count.toLocaleString(countLocale)} ${cat.countLabel || (cat.count === 1 ? t('availability.item') : t('availability.items'))}`}
                   </p>

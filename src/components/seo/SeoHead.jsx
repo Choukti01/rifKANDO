@@ -40,7 +40,6 @@ const SeoHead = ({
     const safeDescription = String(description || 'Discover products, professional services, and FINDit requests on rifKANDO.');
 
     document.title = safeTitle;
-    document.documentElement.lang = 'en';
     upsertMeta('meta[name="description"]', { name: 'description', content: safeDescription });
     upsertMeta('meta[name="robots"]', { name: 'robots', content: noIndex ? 'noindex,follow' : 'index,follow,max-image-preview:large' });
     upsertLink('link[rel="canonical"]', { rel: 'canonical', href: canonical });

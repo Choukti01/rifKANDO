@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TARIFIT, tarifit } from './tarifit';
 
 // `mida` is a stable internal catalogue key. Its public name is translated
 // independently, so changing the brand never changes stored listings.
@@ -37,5 +38,6 @@ export const useMidaI18n = () => {
   const { i18n } = useTranslation();
   const selectedLanguage = i18n?.resolvedLanguage || i18n?.language || 'en';
   const language = selectedLanguage.startsWith('ar') ? 'ar' : selectedLanguage.startsWith('fr') ? 'fr' : 'en';
+  if (selectedLanguage === TARIFIT) return { mida: { ...copy.en, name: tarifit.nav.mida, nav: tarifit.nav.mida }, language, nameLanguage: TARIFIT };
   return { mida: copy[language], language };
 };

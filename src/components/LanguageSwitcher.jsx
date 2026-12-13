@@ -1,15 +1,19 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { TARIFIT } from '../i18n/tarifit';
 
 const LanguageSwitcher = () => {
   const { i18n, t } = useTranslation();
   const currentLang = i18n.language;
 
   return (
-    <div className="language-switcher" aria-label={t('common.languageSelector')}>
-      <button type="button" onClick={() => i18n.changeLanguage('en')} className={`lang-btn ${currentLang === 'en' ? 'active' : ''}`} aria-label={t('common.english')}>EN</button>
-      <button type="button" onClick={() => i18n.changeLanguage('fr')} className={`lang-btn ${currentLang === 'fr' ? 'active' : ''}`} aria-label={t('common.french')}>FR</button>
-      <button type="button" onClick={() => i18n.changeLanguage('ar')} className={`lang-btn ${currentLang === 'ar' ? 'active' : ''}`} aria-label={t('common.arabic')}>{'\u0627\u0644\u0639\u0631\u0628\u064a\u0629'}</button>
+    <div className="language-switcher" role="group" aria-label={t('common.languageSelector')}>
+      {[
+        { code: 'en', label: t('common.english'), text: 'EN' },
+        { code: 'fr', label: t('common.french'), text: 'FR' },
+        { code: 'ar', label: t('common.arabic'), text: 'العربية' },
+        { code: TARIFIT, label: 'Tarifit', text: 'RIF', title: 'Tarifit · ⵜⴰⵔⵉⴼⵉⵜ' },
+      ].map(({ code, label, text, title }) => <button key={code} type="button" onClick={() => i18n.changeLanguage(code)} className={`lang-btn ${currentLang === code ? 'active' : ''}`} aria-pressed={currentLang === code} aria-label={label} title={title}>{text}</button>)}
     </div>
   );
 };
