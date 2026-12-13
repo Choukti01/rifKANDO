@@ -23,7 +23,8 @@ RUN apt-get update \
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
-RUN sed -i 's/\r$//' deploy/oracle/docker-entrypoint.sh \
+# Windows release uploads must preserve the LF migration checksums stored in PostgreSQL.
+RUN sed -i 's/\r$//' deploy/oracle/docker-entrypoint.sh migrations/postgres/*.sql \
   && chmod 0755 deploy/oracle/docker-entrypoint.sh \
   && mkdir -p /var/lib/rifkando/uploads /var/lib/rifkando/backups
 
