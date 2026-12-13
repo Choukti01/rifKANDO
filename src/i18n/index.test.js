@@ -19,11 +19,21 @@ describe('rifKANDO localization startup integrity', () => {
   });
 
   it('keeps the Tarifit preview opt-in and falls back on high-stakes wording', () => {
-    expect(i18n.t('nav.mida', { lng: 'rif', fallbackLng: false })).toBe('Macca');
+    expect(i18n.t('nav.mida', { lng: 'rif', fallbackLng: false })).toBe('Suq n Wammar');
     expect(i18n.t('tarifitPreview.greeting', { lng: 'rif' })).toBe('Azul!');
     for (const key of ['auth.signIn', 'codPricing.finalAmount', 'sellerCod.cancelOrder', 'findit.form.publish']) {
       expect(i18n.t(key, { lng: 'rif' })).toBe(i18n.t(key, { lng: 'en', fallbackLng: false }));
     }
+  });
+
+  it('renders the submitted Tarifact course wording with intact placeholders and plurals', () => {
+    const lng = 'rif';
+    expect(i18n.t('courseMarketplace.viewMedia', { lng, title: 'A course' })).toBe('Ssik af umawal n A course');
+    expect(i18n.t('courseMarketplace.students', { lng, count: 1 })).toBe('1 anelmad');
+    expect(i18n.t('courseMarketplace.students', { lng, count: 2 })).toBe('2 inelmadn');
+    expect(i18n.t('courseMarketplace.details.minutes', { lng, count: 5 })).toBe('5 tasdidt');
+    expect(i18n.t('nav.mida', { lng: 'en' })).toBe('Food Market');
+    expect(i18n.t('nav.mida', { lng: 'ar' })).toBe('المأكولات');
   });
 
   it.each([

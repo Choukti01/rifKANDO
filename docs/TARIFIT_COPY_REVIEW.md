@@ -5,7 +5,8 @@ The fourth language is an opt-in preview (`rif`, Latin script). The app uses the
 ## Starter wording
 
 - **Azul!** is the preview greeting. Confirm it feels right for your audience, or give us the local wording you prefer. Research: [Glosbe’s hello entry](https://glosbe.com/en/rif/hello) and [Arifino’s Riffian lexicon](https://www.arifino.com/en/riffian-language-tarifit/).
-- **Macca** is the name you chose for Food Market in Tarifit. It does not change the URL, database category, or names in other languages.
+- **Suq n Wammar** is the current Tarifact name for Food Market from the founder's wording for `T0030`. It replaces the earlier preview label “Macca” without changing URLs, database categories, or other languages.
+- Workbook batch `T0001–T0089` is supplied by the founder and applied to the central catalog. Use the stable workbook IDs for the next batch. Preserve `{{title}}` and `{{count}}` where provided.
 - **Buy:** [Glosbe lists multiple forms](https://glosbe.com/en/rif/buy). None is shipped as a button label; we need the way you would actually ask someone to start shopping.
 
 ## Please translate these first
