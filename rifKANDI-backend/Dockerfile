@@ -23,7 +23,8 @@ RUN apt-get update \
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
-RUN chmod 0755 deploy/oracle/docker-entrypoint.sh \
+RUN sed -i 's/\r$//' deploy/oracle/docker-entrypoint.sh \
+  && chmod 0755 deploy/oracle/docker-entrypoint.sh \
   && mkdir -p /var/lib/rifkando/uploads /var/lib/rifkando/backups
 
 ENV NODE_ENV=production \
@@ -41,6 +42,6 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD node -e "require('node:http').get('http://127.0.0.1:5000/ready', (response) => process.exit(response.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
 
-ENTRYPOINT ["./deploy/oracle/docker-entrypoint.sh"]
-CMD ["node", "--dns-result-order=ipv4first", "--use-system-ca", "server.js"]
+ENTRYPOINT ["/bin/sh", "/app/deploy/oracle/docker-entrypoint.sh"]
+CMD ["node", "--dns-result-order=ipv4first", "--use-system-ca", "/app/server.js"]
 
