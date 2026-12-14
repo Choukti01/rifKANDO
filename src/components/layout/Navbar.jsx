@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon, UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import useAuth from '../../hooks/useAuth';
-import LanguageSwitcher from '../LanguageSwitcher';
+import LanguageSwitcher, { MobileLanguageSwitcher } from '../LanguageSwitcher';
 import { TARIFIT } from '../../i18n/tarifit';
 import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
@@ -17,6 +18,10 @@ const Navbar = () => {
   const { t, i18n } = useTranslation();
 
   const dropdownRef = useRef(null);
+  const handleLanguageOpen = useCallback((open) => {
+    setIsLanguageOpen(open);
+    if (open) setIsMenuOpen(false);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -117,6 +122,7 @@ const Navbar = () => {
             <div className="nav-icons">
               {/* Language switcher */}
               <div className="desktop-language-switcher"><LanguageSwitcher /></div>
+              <MobileLanguageSwitcher open={isLanguageOpen} onOpenChange={handleLanguageOpen} />
 
               {isAuthenticated && <NotificationCenter />}
 
@@ -159,7 +165,7 @@ const Navbar = () => {
                 )}
               </div>
 
-              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="mobile-menu-btn" aria-label={isMenuOpen ? t('common.closeMenu') : t('common.openMenu')} aria-controls="mobile-navigation" aria-expanded={isMenuOpen}>
+              <button onClick={() => { setIsLanguageOpen(false); setIsMenuOpen(!isMenuOpen); }} className="mobile-menu-btn" aria-label={isMenuOpen ? t('common.closeMenu') : t('common.openMenu')} aria-controls="mobile-navigation" aria-expanded={isMenuOpen}>
                 {isMenuOpen ? <XMarkIcon className="icon" /> : <Bars3Icon className="icon" />}
               </button>
             </div>
@@ -186,10 +192,6 @@ const Navbar = () => {
               </Link>
             ))}
             <div className="mobile-menu-divider"></div>
-            {/* Language Switcher in mobile menu */}
-            <div className="mobile-lang-section">
-              <LanguageSwitcher />
-            </div>
             {isAuthenticated ? (
               <>
                 <Link to={accountPath} className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>{accountLabel}</Link>
@@ -601,11 +603,7 @@ const Navbar = () => {
           margin: 0.75rem 0;
         }
 
-        .mobile-lang-section {
-          padding: 0.5rem 0;
-          margin-bottom: 0.5rem;
-          border-bottom: 1px solid #f3f4f6;
-        }
+        .mobile-language-switcher { display: none; }
 
         .logout-mobile {
           color: #ef4444;
@@ -654,13 +652,6 @@ const Navbar = () => {
             color: #1a1a1a;
           }
         }
-        .mobile-lang-section .language-switcher {
-          margin: 0;
-          justify-content: center;
-          flex-wrap: wrap;
-        }
-        .mobile-lang-section .lang-btn { min-height: 44px; min-width: 44px; }
-
         /* Tablet widths use the touch-first menu. Five product links, search, language,
            notifications, and account controls do not fit reliably in an iPad portrait bar. */
         @media (min-width: 1100px) {
@@ -712,7 +703,32 @@ const Navbar = () => {
           }
           .navbar-content {
             gap: clamp(0.5rem, 2vw, 1rem);
+            position: relative;
           }
+          .mobile-language-switcher { display: block; }
+          .mobile-language-trigger {
+            display: inline-flex; align-items: center; justify-content: center; gap: .25rem;
+            min-block-size: 44px; min-inline-size: 44px; padding-inline: .45rem;
+            border: 1px solid #c6dff1; border-radius: .75rem; background: #f2f9ff;
+            color: #075882; font-size: .75rem; font-weight: 750; cursor: pointer;
+          }
+          .mobile-language-trigger svg, .mobile-language-option svg { width: 1.1rem; height: 1.1rem; flex: none; }
+          .mobile-language-trigger[aria-expanded='true'] { background: #e5f3ff; border-color: var(--color-brand-action); }
+          .mobile-language-panel {
+            position: absolute; z-index: 4; inset-inline-end: 0; inset-block-start: calc(100% + .55rem);
+            inline-size: min(15rem, 100%); max-block-size: min(26rem, calc(100dvh - 5rem)); overflow-y: auto;
+            border: 1px solid #dbe6ef; border-radius: .9rem; padding: .35rem;
+            background: #fff; box-shadow: 0 .6rem 1.6rem #10233f24;
+          }
+          .mobile-language-panel[hidden] { display: none; }
+          .mobile-language-panel p { padding: .4rem .65rem; margin: 0; color: #475569; font-size: .8rem; }
+          .mobile-language-option {
+            display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+            background: transparent; border: 0; border-radius: .55rem; min-block-size: 44px;
+            inline-size: 100%; padding: .35rem .65rem; color: #1e293b; font-weight: 650; cursor: pointer;
+          }
+          .mobile-language-option[aria-pressed='true'] { background: #e9f6ff; color: #075882; }
+          .mobile-language-trigger:focus-visible, .mobile-language-option:focus-visible { outline: 2px solid #075882; outline-offset: -2px; }
           .brand-link {
             width: clamp(8.25rem, 23vw, 10.5rem);
             height: 2.25rem;

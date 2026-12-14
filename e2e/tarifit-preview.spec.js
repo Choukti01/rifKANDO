@@ -38,21 +38,44 @@ test('Tarifit is opt-in and persists across Food Market, Products and reload', a
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('narrow mobile keeps language controls usable and restores Arabic direction', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
+test('mobile language control is visible without opening navigation and works in RTL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  const language = page.locator('.mobile-language-trigger');
+  const navigation = page.locator('.mobile-menu-btn');
+  await expect(language).toBeVisible();
+  await expect(language).toHaveAccessibleName('Language selector');
+  await expect(navigation).toHaveAttribute('aria-expanded', 'false');
+  await language.click();
+  await expect(language).toHaveAttribute('aria-expanded', 'true');
+  for (const name of ['English', 'Français', 'العربية', 'Tarifact']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
   await page.getByRole('button', { name: 'Tarifact', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Tarifact', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(language).toHaveText('RIF');
+  await expect(language).toHaveAttribute('aria-expanded', 'false');
+  await expect(language).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Welcome back', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Taɛrabt', exact: true }).click();
+  await language.click();
+  await expect(page.getByRole('button', { name: 'Tarifact', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'العربية', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('complementary', { name: 'Tarifact language preview' })).toHaveCount(0);
-  const tarifact = page.getByRole('button', { name: 'Tarifact', exact: true });
-  if (!(await tarifact.isVisible())) await page.locator('.mobile-menu-btn').click();
-  await tarifact.click();
+  await language.click();
+  const bounds = await page.locator('.mobile-language-panel').boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Escape');
+  await expect(language).toHaveAttribute('aria-expanded', 'false');
+  await expect(language).toBeFocused();
+  await navigation.click();
+  await expect(navigation).toHaveAttribute('aria-expanded', 'true');
+  await language.click();
+  await expect(navigation).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Tarifact', exact: true }).click();
+  await navigation.click();
   await expect(page.getByRole('link', { name: 'Afit', exact: true }).first()).toBeVisible();
 });
 

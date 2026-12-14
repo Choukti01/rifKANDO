@@ -304,18 +304,16 @@ test('Help Center answers in three languages and keeps private questions off the
   await assistant.getByRole('button', { name: 'Track an order' }).click();
   await expect(answer.getByRole('link')).toHaveAttribute('href', '/orders');
 
-  const menu = page.locator('.mobile-menu-btn');
-  await menu.click();
-  await page.locator('#mobile-navigation .language-switcher button').filter({ hasText: /^FR$/ }).click();
-  await menu.click();
+  const languages = page.locator('.mobile-language-trigger');
+  await languages.click();
+  await page.getByRole('button', { name: 'Français', exact: true }).click();
   await expect(assistant.getByRole('heading', { name: 'Interrogez rifKANDO' })).toBeVisible();
   await input.fill('Quels sont les frais de livraison ?');
   await input.press('Enter');
   await expect(answer).toContainText('Paiement à la livraison');
 
-  await menu.click();
-  await page.locator('#mobile-navigation .language-switcher button').filter({ hasText: /^العربية$/ }).click();
-  await menu.click();
+  await languages.click();
+  await page.getByRole('button', { name: 'العربية', exact: true }).click();
   await expect(assistant).toHaveAttribute('dir', 'rtl');
   await input.fill('كيف أستعمل جدها؟');
   await input.press('Enter');
