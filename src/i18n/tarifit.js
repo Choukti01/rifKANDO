@@ -1,7 +1,7 @@
 export const TARIFIT = 'rif';
 export const TARIFACT_LABEL = 'Tarifact';
 
-// Founder-supplied wording, workbook batches T0001–T0169. Untranslated keys
+// Founder-supplied wording through T0249 (T0201–T0219 pending). Untranslated keys
 // intentionally use the existing English catalog.
 export const tarifit = {
   common: {
@@ -88,10 +88,42 @@ export const tarifit = {
       uploading: 'Asali...', footer: 'Asuter-inek yettɣimi yeldi alamma t-tmeddu. Iswi n umzzenzi yettɣimi deg rifKANDO, tettxellṣeḍ s idrimen deg usiweḍ',
       publish: 'Ssuffeɣ asuter n FINDit', publishing: 'Asexdem...',
       validBudget: 'Sekcem budjet amezwaru yelhan. Seqdec 0 ma tebɣit tirmitin war tilas n budjet.',
-      validDuration: 'Xtar melmi ara yeqqim asuter-inek yeldin.', conditions: { any: 'Krayen ḥal' },
+      validDuration: 'Xtar melmi ara yeqqim asuter-inek yeldin.', conditions: { any: 'Krayen ḥal', new: 'Amaynut waha', used: 'Amensay iggʷa' },
+      created: 'Aseqsi-inek n FINDit yella d amezday. Iznuzan zemren ad aznen tifrat.',
+      uploadError: 'Ur izmir ad yessali tawlaft-a n tmenna.',
+      categories: { auto: 'Ttumubin d Ifecka', electronics: 'Tilifunat d Ilektroniyin', home: 'Axxam d Imeεracen', tools: 'Ifecka d Iweεεaren', fashion: 'Tisufa d Isekkiren', other: 'Wiyaḍ' },
+      days: '{{count}} wussan', photoLimit: 'Tzemmreḏ aḏ terniḏ ar 3 n tfuṭuwin n usniɛet.',
+      photoRequirements: 'Sxeddem tifuṭuwin n JPEG, PNG niɣ WebP ar 5 MB kul icten.', removePhoto: 'Kkes tafuṭut n usniɛet',
     },
-    buyer: { eyebrow: 'Tafelwit-inu n FINDit', condition: 'Addad' },
-    seller: { anyCondition: 'Krayen ḥal', send: 'Azen tifras', budgetOpen: 'Budget yeldin', budgetUpTo: 'Ar {{amount}}' },
+    buyer: {
+      eyebrow: 'Tafelwit-inu n FINDit', condition: 'Addad', title: 'Seqsa ict n twalat. Smqudda tifrat nican.',
+      lead: 'Isuturen nnec mefruzen x ukatalug n uselɛet. Tifrat n inzzaḏen, atig, d uxelles s COD qqiment ḏa.',
+      active_one: '{{count}} n usutur yuran', active_other: '{{count}} n isuturen yuran', requests: 'Isuturen nnec',
+      solutionsHeading: 'Tifrat n inzzaḏen ttasent-id ḏa', privateOffers: 'Ḏ cek waha i izemmren aḏ iẓer tiwwafkin i yemmugen i usutur nnec.',
+      loading: 'Ad tesseɣliḍ amezwaru n umahil-ik n FINDit...', emptyTitle: 'Ulac tuttriwin ɣer da',
+      emptyText: 'Ssuffeɣ tuttri-ik tamezwarut ɣer ufella. Imzuzan ad aznen tifrat tisemḍant, tettwamqablen ɣer da.',
+      cancel: 'Semmet tuttri', cancelConfirm: 'Semmet tuttri-a n FINDit? Tifratin n imzuzan urmidin ad ttwaqqnen.',
+      cancelled: 'Tutri n FINDit tettwasemmet.', openBudget: 'Ldi adrim', budgetUpTo: 'Adrim alamma d {{amount}}',
+      solution_one: '{{count}} tifrat n umzuz', solution_other: '{{count}} tifratin n imzuzan',
+      creating: 'Asnulfu n wemter n COD...', created: 'Afran n Afit yettwaqbel. Amter n COD-ik iwjed.',
+    },
+    seller: {
+      anyCondition: 'Krayen ḥal', send: 'Azen tifras', budgetOpen: 'Budget yeldin', budgetUpTo: 'Ar {{amount}}',
+      eyebrow: 'FINDit amkan n umssebḍi', title: 'Radd ɣef tiwjiwin n umesɣi s tifrat tusridt.',
+      lead: 'Ssuffeɣ aɣawas amezwaru d lweqt n twasli. COD Operations tqar lwasl ɣer zdat n umesɣi mi ad ittqabal lqima. FINDit tesseqdac 5% rifKANDO n lkumisiyun ɣer zdat n uselkem n COD.',
+      independent: 'Azzayri ɣef Products', independentText: 'Tifrat n FINDit inek ttwaliɣ kan ɣer umesɣi i isseqsa. Ur tettwabḍa ɣer lkatalug n uɣawas.',
+      requests: 'Ameḥḍar yesteqsa', heading: 'Lḥul yettwaḥḥaɣ ɣef wayen tzemreḍ ad tḥellu', open: '{{count}} yettwaḥḥaɣ',
+      loading: 'Asali n yesteqsiyen n yimeḥḍar...', emptyTitle: 'Ulac isteqsiyen n FINDit yettwaḥḥaɣen',
+      emptyText: 'Isteqsiyen imaynutn ad d-ibanen dagi mi ara yeḥwaj umḥḍar taɣawsa tusridt.',
+      requestedCondition: '{{condition}} yettwasuter', yourSolution: 'Lḥil-inek: {{status}}', solutions: 'Lḥul-inek', status: 'Addad n uɛraḍ',
+      noSolutions: 'Mi tjerred ɣef tuttra n umesɣi, addad-is itban da.', reply: 'Rri ɣef tuttra n FINDit',
+      formNote: 'Efk i umesɣi tifrat tusridt, d tidet. Amessay d ufru yezgan ɣer rifKANDO.',
+      solutionTitle: 'Azwel n tifrat', solutionDescription: 'Mayɣar aya d amsada amezwaru', price: 'Ata n tɣawsa s MAD',
+      deliveryFee: 'Tawuri n ussawaḍ s MAD', deliveryIncluded: '0 ma yella deg-s',
+      deliveryQuoteNote: 'Assawaḍ ittwasqen sɣur rifKANDO COD Operations segmi amesɣi iqbel tifrat.', estimate: 'Aqdar n ussawaḍ',
+      commission: 'rifKANDO ittawi 5% n wazal n tɣawsa kan mbaɛ ma tettwawṣel d tettwaxellṣ tneḍḍa n FINDit COD.',
+      sending: 'Ar tettwaznen tifrat...', sent: 'Azen tifrat n Afit',
+    },
   },
   buyer: { orders: { title: 'Tiwuriwin-inu' }, items_other: '{{count}} n iferdisen', back: 'Ɛqeb' },
   sellerDashboard: {
@@ -106,5 +138,24 @@ export const tarifit = {
   courseLessons: { curriculum: 'Aɣerbaz n tmurt', minutes: '{{count}} tasdidt', lessonCount_other: '{{count}} timsirin' },
   launch: { sections: { courses: 'Tiɣriwin', services: 'Tiwuriwin' } },
   catalogDiscovery: { products: 'Afaris', food: 'Suq n Wammar' },
+  codFinance: { other: 'Wiyaḍ' },
   tarifitPreview: { greeting: 'Azul!' },
 };
+
+export const afitName = (text) => text.replace(/\b(?:findit|afit)\b/gi, 'Afit');
+
+// Brand application copy only, not interpolation values, user content, or URLs.
+// Copy an English fallback only when its visible brand name needs localization.
+export function buildTarifactCatalog(english, translated = tarifit) {
+  return Object.fromEntries([...new Set([...Object.keys(english), ...Object.keys(translated)])].flatMap(key => {
+    const base = english[key];
+    const own = translated[key];
+    if (typeof own === 'string') return [[key, afitName(own)]];
+    if (typeof base === 'string' && afitName(base) !== base && !/^https?:|^\//.test(base)) return [[key, afitName(base)]];
+    if ((base && typeof base === 'object' && !Array.isArray(base)) || (own && typeof own === 'object' && !Array.isArray(own))) {
+      const group = buildTarifactCatalog(base || {}, own || {});
+      if (Object.keys(group).length) return [[key, group]];
+    }
+    return [];
+  }));
+}

@@ -45,8 +45,15 @@ describe('rifKANDO localization startup integrity', () => {
     expect(i18n.t('findit.public.offer', { lng, count: 1 })).toBe('1 asumer');
     expect(i18n.t('findit.public.offer', { lng, count: 2 })).toBe('2 isumar');
     expect(i18n.t('findit.public.budgetUpTo', { lng, amount: '300 MAD' })).toBe('Ar 300 MAD');
-    expect(i18n.t('findit.form.publish', { lng })).toBe('Ssuffeɣ asuter n FINDit');
-    expect(i18n.t('findit.form.created', { lng })).toBe(i18n.t('findit.form.created', { lng: 'en', fallbackLng: false }));
+    expect(i18n.t('findit.form.publish', { lng })).toBe('Ssuffeɣ asuter n Afit');
+    expect(i18n.t('findit.form.created', { lng })).toBe('Aseqsi-inek n Afit yella d amezday. Iznuzan zemren ad aznen tifrat.');
+    expect(i18n.t('findit.buyer.checkoutEyebrow', { lng })).toBe('Confirm Afit solution');
+    expect(i18n.t('findit.buyer.confirm', { lng })).toBe(i18n.t('findit.buyer.confirm', { lng: 'en' }));
+    expect(i18n.t('findit.buyer.creating', { lng })).toBe('Asnulfu n wemter n COD...');
+    expect(i18n.t('findit.buyer.created', { lng })).toBe('Afran n Afit yettwaqbel. Amter n COD-ik iwjed.');
+    expect(i18n.t('findit.seller.yourSolution', { lng, status: 'FINDit listing' })).toBe('Lḥil-inek: FINDit listing');
+    expect(i18n.t('findit.navigation', { lng })).toBe('Afit');
+    expect(i18n.t('findit.navigation', { lng: 'en' })).toBe('FINDit');
   });
 
   it.each([

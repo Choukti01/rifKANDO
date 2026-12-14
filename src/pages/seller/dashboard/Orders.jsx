@@ -154,7 +154,7 @@ const SellerOrders = () => {
             return (
               <article className="seller-cod-order" key={order.fulfillment_id}>
                 <div className="seller-cod-order__topline">
-                  <div><div className="seller-cod-order__meta"><strong>{order.order_number}</strong>{order.fulfillment_source === 'findit' && <span className="seller-cod-order__findit">FINDit</span>}</div><p>{order.item_title || t('sellerCod.productOrder')} · {order.buyer_name || t('sellerCod.customer')}</p></div>
+                  <div><div className="seller-cod-order__meta"><strong>{order.order_number}</strong>{order.fulfillment_source === 'findit' && <span className="seller-cod-order__findit">{t('findit.navigation')}</span>}</div><p>{order.item_title || t('sellerCod.productOrder')} · {order.buyer_name || t('sellerCod.customer')}</p></div>
                   <span className={`seller-cod-order__status seller-cod-order__status--${config.tone}`}><StatusIcon aria-hidden="true" /> {config.label}</span>
                 </div>
 

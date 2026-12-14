@@ -5,6 +5,7 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 import ProfilePictureUpload from '../../components/ProfilePictureUpload';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 const getProfileFormData = (user) => ({
   name: user?.name || '',
@@ -16,6 +17,7 @@ const getProfileFormData = (user) => ({
 });
 
 const ProfilePage = () => {
+  const { t } = useTranslation();
   const { user, updateUser, addPasskey } = useAuth();
   const userId = user?.id;
   const navigate = useNavigate();
@@ -190,7 +192,7 @@ const ProfilePage = () => {
 
             <div className="profile-info">
               <p className="member-since">Member since {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '2024'}</p>
-              <button className="profile-findt-link" onClick={() => navigate('/findit/dashboard')}><MagnifyingGlassIcon />My FINDit requests</button>
+              <button className="profile-findt-link" onClick={() => navigate('/findit/dashboard')}><MagnifyingGlassIcon />{t('common.myFinditRequests')}</button>
             </div>
           </div>
 

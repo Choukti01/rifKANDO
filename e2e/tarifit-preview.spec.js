@@ -50,6 +50,10 @@ test('narrow mobile keeps language controls usable and restores Arabic direction
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('complementary', { name: 'Tarifact language preview' })).toHaveCount(0);
+  const tarifact = page.getByRole('button', { name: 'Tarifact', exact: true });
+  if (!(await tarifact.isVisible())) await page.locator('.mobile-menu-btn').click();
+  await tarifact.click();
+  await expect(page.getByRole('link', { name: 'Afit', exact: true }).first()).toBeVisible();
 });
 
 test('Tarifact displays the translated FINDit headline and search controls on mobile', async ({ page }) => {
@@ -58,6 +62,7 @@ test('Tarifact displays the translated FINDit headline and search controls on mo
   await page.goto('/findit');
   await expect(page.getByRole('heading', { name: 'Tesriḍ kra n wayen iɣef?' })).toBeVisible();
   await expect(page.getByPlaceholder('Nadi tuttriwin n umsag...')).toBeVisible();
+  await expect(page.getByText('Afit', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Ulac tuttriwin ittweḥlin ɣer zzat')).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

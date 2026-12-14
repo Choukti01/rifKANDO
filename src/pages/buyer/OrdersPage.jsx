@@ -152,7 +152,7 @@ const OrdersPage = () => {
                   <tr key={order.id}>
                     <td className="order-id">
                       <span className="order-number">{order.order_number}</span>
-                      {order.order_type === 'findit' && <span className="findit-order-label">FINDit</span>}
+                      {order.order_type === 'findit' && <span className="findit-order-label">{t('findit.navigation')}</span>}
                     </td>
                     <td className="order-items">
                       <span className="items-count">{t('buyer.items', { count: order.item_count || 1 })}</span>

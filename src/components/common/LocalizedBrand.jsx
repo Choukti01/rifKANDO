@@ -7,35 +7,48 @@ import { useTranslation } from 'react-i18next';
 const LocalizedBrand = ({ children }) => {
   const { i18n } = useTranslation();
   const rootRef = useRef(null);
-  const originals = useRef(new WeakMap());
   const language = i18n.resolvedLanguage || i18n.language || '';
   const isArabic = language.startsWith('ar');
   const isFrench = language.startsWith('fr');
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return undefined;
+    const replacement = isArabic ? 'جدها' : isFrench ? 'Trouvez-le' : null;
+    if (!root || !replacement) return undefined;
+    const edits = new Map();
 
     const update = (node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const parent = node.parentElement;
         if (!parent || parent.closest('input, textarea, [contenteditable="true"], script, style')) return;
-        if (!originals.current.has(node)) originals.current.set(node, node.nodeValue);
-        const source = originals.current.get(node);
-        if (!source.includes('FINDit') && !source.includes('FINDiT')) return;
-        const replacement = isArabic ? 'جدها' : isFrench ? 'Trouvez-le' : null;
-        const next = replacement ? source.replaceAll('FINDiT', replacement).replaceAll('FINDit', replacement) : source;
-        if (node.nodeValue !== next) node.nodeValue = next;
+        const source = node.nodeValue;
+        if (edits.get(node)?.next === source) return;
+        edits.delete(node);
+        const next = source.replaceAll('FINDiT', replacement).replaceAll('FINDit', replacement);
+        if (source !== next) {
+          edits.set(node, { source, next });
+          node.nodeValue = next;
+        }
         return;
       }
       if (node.nodeType === Node.ELEMENT_NODE) node.childNodes.forEach(update);
     };
 
-    const refresh = () => update(root);
+    const refresh = () => {
+      for (const node of edits.keys()) if (!root.contains(node)) edits.delete(node);
+      update(root);
+    };
     refresh();
     const observer = new MutationObserver(refresh);
     observer.observe(root, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      // React may already have rendered the next language. Restore only text
+      // that is still ours so the newly selected wording is not overwritten.
+      for (const [node, { source, next }] of edits) {
+        if (root.contains(node) && node.nodeValue === next) node.nodeValue = source;
+      }
+    };
   }, [isArabic, isFrench]);
 
   return <div ref={rootRef} className="localized-brand-interface">{children}</div>;
