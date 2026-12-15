@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { log, normalizePath, recordRequest } = require('../services/observabilityService');
 const ErrorTrackingService = require('../services/errorTrackingService');
+const { isProductCheckoutSignalPath } = require('../services/productCheckoutSignal');
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 
@@ -23,6 +24,9 @@ const requestObservability = (req, res, next) => {
       statusCode: res.statusCode,
       durationMs,
     });
+    // This analytics endpoint emits only an allowlisted stage and timestamp.
+    // Do not add a second, identity-bearing log or error-tracking event.
+    if (isProductCheckoutSignalPath(req.path)) return;
     log(res.statusCode >= 500 ? 'error' : 'info', 'request_completed', {
       durationMs: Math.round(durationMs),
       method: req.method,

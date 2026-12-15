@@ -38,6 +38,7 @@ export const CartProvider = ({ children }) => {
         image: item.image,
         quantity: item.quantity,
         type: 'product',
+        marketplace_section: item.marketplace_section,
         seller: item.seller_name || 'Seller',
         stock: Number.isFinite(Number(item.stock)) ? Number(item.stock) : null,
         addedAt: item.created_at
@@ -177,6 +178,16 @@ export const CartProvider = ({ children }) => {
     toast.success('Cart cleared');
   };
 
+  const resetCartAfterOrder = () => {
+    // Checkout already cleared the persisted cart inside the order transaction.
+    setCart([]);
+    try {
+      localStorage.removeItem('rifkandi_cart');
+    } catch {
+      // Storage restrictions must not turn a committed order into a failure.
+    }
+  };
+
   const getCartTotal = () => {
     return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
@@ -200,6 +211,7 @@ export const CartProvider = ({ children }) => {
     removeFromCart,
     updateQuantity,
     clearCart,
+    resetCartAfterOrder,
     getCartTotal,
     getCartShipping,
     getCartCount,

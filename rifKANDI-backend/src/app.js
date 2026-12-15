@@ -93,6 +93,7 @@ const FeatureFlags = require('./services/featureFlagService');
 const PasskeyService = require('./services/passkeyService');
 const { log: logObservability, snapshot: getObservabilitySnapshot } = require('./services/observabilityService');
 const ErrorTrackingService = require('./services/errorTrackingService');
+const { PRODUCT_CHECKOUT_SIGNAL_PATH, makeProductCheckoutSignalHandler } = require('./services/productCheckoutSignal');
 const { requireCodReconciliationAccess, canAccessCodReconciliation } = require('./middleware/codReconciliationAccess');
 const { requireCodOperationsAccess, canAccessCodOperations } = require('./middleware/codOperationsAccess');
 const { requireErrorTrackingAccess } = require('./middleware/errorTrackingAccess');
@@ -458,6 +459,8 @@ app.get('/metrics', (req, res) => {
     ...getObservabilitySnapshot(),
   });
 });
+
+app.post(PRODUCT_CHECKOUT_SIGNAL_PATH, protect, makeProductCheckoutSignalHandler());
 
 app.post('/api/error-tracking/client-events', clientErrorTrackingRateLimit, optionalProtect, async (req, res) => {
   const body = req.body || {};
@@ -2182,6 +2185,7 @@ app.get('/api/cart', protect, (req, res) => {
       p.image,
       p.stock,
       p.status,
+      p.marketplace_section,
       u.name as seller_name
     FROM cart c
     JOIN products p ON c.product_id = p.id

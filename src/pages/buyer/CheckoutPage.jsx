@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TruckIcon } from '@heroicons/react/24/outline'
 import useCart from '../../hooks/useCart'
@@ -12,14 +12,24 @@ import CodPriceSummary from '../../components/common/CodPriceSummary'
 const CheckoutPage = () => {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { cart, getCartTotal, clearCart } = useCart()
+  const { cart, loading: cartLoading, getCartTotal, resetCartAfterOrder } = useCart()
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const checkoutRequestIdRef = useRef(null)
+  const placingOrderRef = useRef(false)
+  const signaledStages = useRef(new Set())
   const [step, setStep] = useState(1)
   const [invalidFields, setInvalidFields] = useState([])
   // COD is the only public payment method during the focused launch.
   const paymentMethod = 'cash'
+  const productsOnly = Boolean(user) && !cartLoading && cart.length > 0
+    && cart.every((item) => item.type === 'product' && item.marketplace_section === 'products')
+
+  useEffect(() => {
+    if (!productsOnly) return
+    reportCheckoutStage(signaledStages.current, 'opened')
+    if (step === 3) reportCheckoutStage(signaledStages.current, 'review_reached')
+  }, [productsOnly, step])
   const [formData, setFormData] = useState({
     fullName: user?.name || '',
     email: user?.email || '',
@@ -62,6 +72,7 @@ const CheckoutPage = () => {
   }
 
   const handlePlaceOrder = async () => {
+    if (placingOrderRef.current) return
     if (!validateShippingInformation()) {
       setStep(1)
       return
@@ -72,7 +83,9 @@ const CheckoutPage = () => {
       return
     }
 
+    placingOrderRef.current = true
     setLoading(true)
+    if (productsOnly) reportCheckoutStage(signaledStages.current, 'submit_attempted')
     try {
       if (!checkoutRequestIdRef.current) {
         checkoutRequestIdRef.current = globalThis.crypto?.randomUUID?.()
@@ -129,13 +142,14 @@ const CheckoutPage = () => {
       const response = await api.post('/orders', orderData, requestConfig)
       if (!response.data.success) throw new Error('Could not place your COD order')
       toast.success(t('buyer.checkout.orderPlaced'))
-      await clearCart()
+      resetCartAfterOrder()
       const orderId = Number(response.data.order?.id)
       navigate(Number.isSafeInteger(orderId) && orderId > 0 ? `/orders/${orderId}` : '/orders')
     } catch (error) {
       console.error('Order failed:', error)
       toast.error(error.response?.data?.error || t('buyer.checkout.orderFailed'))
     } finally {
+      placingOrderRef.current = false
       setLoading(false)
     }
   }
@@ -512,6 +526,15 @@ const CheckoutPage = () => {
       `}</style>
     </div>
   )
+}
+
+function reportCheckoutStage(seen, stage) {
+  if (seen.has(stage)) return
+  seen.add(stage)
+  // Best effort; never delay checkout, retry the signal, or change the session.
+  void api.post('/telemetry/product-checkout', { stage }, {
+    timeout: 2500, _skipSessionRefresh: true, _skipSessionExpiryEvent: true,
+  }).catch(() => {})
 }
 
 export default CheckoutPage
