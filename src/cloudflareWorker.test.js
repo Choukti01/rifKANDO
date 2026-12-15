@@ -54,8 +54,24 @@ describe('Cloudflare Worker catalog snapshot route', () => {
     expect(sitemap).toContain('<loc>https://www.rifkando.com/products</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/findit</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/services</loc>');
+    expect(sitemap).toContain('<loc>https://www.rifkando.com/courses</loc>');
+    expect(sitemap).toContain('<loc>https://www.rifkando.com/food-market</loc>');
     expect(sitemap).not.toContain('/login</loc>');
     expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it('adds distinct valid listing URLs from Products and Food Market', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => Response.json({
+      products: new URL(url).searchParams.get('section') === 'mida'
+        ? [{ id: 4 }, { id: 8 }, { id: 'invalid' }]
+        : [{ id: 4, updated_at: '2026-12-01T09:00:00Z' }],
+    })));
+    const response = await worker.fetch(new Request('https://www.rifkando.com/sitemap.xml'), {});
+    const sitemap = await response.text();
+    expect(sitemap.split('/product/4</loc>')).toHaveLength(2);
+    expect(sitemap).toContain('/product/4</loc><lastmod>2026-12-01</lastmod>');
+    expect(sitemap).toContain('/product/8</loc>');
+    expect(sitemap).not.toContain('/product/invalid');
   });
 
   it('adds a noindex header to private app pages', async () => {
@@ -78,7 +94,28 @@ describe('Cloudflare Worker catalog snapshot route', () => {
     expect(html).toContain('<title>Products in Morocco | New, Used as New and Joutiya | rifKANDO</title>');
     expect(html).toContain('<link rel="canonical" href="https://www.rifkando.com/products" />');
     expect(html).toContain('name="robots" content="index,follow,max-image-preview:large"');
+    expect(html.split('property="og:url"')).toHaveLength(2);
+    expect(html).toContain('Buy and sell products in Morocco</h1>');
+    expect(html).toContain('<a href="/food-market">Food Market</a>');
+    expect(html).toContain('<a href="/courses">Courses</a>');
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0');
+  });
+
+  it.each([
+    ['/', 'rifKANDO | Moroccan Marketplace for Buying and Selling', 'rifKANDO, a marketplace built in Morocco'],
+    ['/courses', 'Online Courses from Moroccan Instructors | rifKANDO', 'Explore online courses on rifKANDO'],
+    ['/food-market', 'Local Food Market in Morocco | rifKANDO', 'Discover local food in Morocco'],
+  ])('serves a distinct indexable document for %s', async (path, title, heading) => {
+    const document = '<!doctype html><html><head><meta name="description" content="old"><link rel="canonical" href="/"><title>old</title></head><body><div id="root"></div></body></html>';
+    const response = await worker.fetch(
+      new Request(`https://www.rifkando.com${path}`, { headers: { Accept: '*/*', 'User-Agent': 'OAI-SearchBot' } }),
+      { ASSETS: { fetch: vi.fn().mockResolvedValue(new Response(document, { headers: { 'Content-Type': 'text/html' } })) } },
+    );
+    const html = await response.text();
+    expect(html).toContain(`<title>${title}</title>`);
+    expect(html).toContain(`${heading}</h1>`);
+    expect(html).toContain(`rel="canonical" href="https://www.rifkando.com${path}"`);
+    expect(html).toContain('name="robots" content="index,follow,max-image-preview:large"');
   });
 
   it('writes service marketplace metadata into its public page', async () => {
@@ -105,6 +142,17 @@ describe('Cloudflare Worker catalog snapshot route', () => {
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toContain('<title>Products in Morocco | New, Used as New and Joutiya | rifKANDO</title>');
     expect(assetsFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not replace a missing JavaScript asset with an HTML page', async () => {
+    const assetsFetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    const response = await worker.fetch(
+      new Request('https://www.rifkando.com/assets/missing.js', { headers: { Accept: '*/*' } }),
+      { ASSETS: { fetch: assetsFetch } },
+    );
+
+    expect(response.status).toBe(404);
+    expect(assetsFetch).toHaveBeenCalledOnce();
   });
 
   it('removes the legacy service worker once for a browser navigation', async () => {

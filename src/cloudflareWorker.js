@@ -1,43 +1,23 @@
-const CANONICAL_ORIGIN = 'https://www.rifkando.com';
+import { DEFAULT_SEO_IMAGE as DEFAULT_IMAGE, SEO_ORIGIN as CANONICAL_ORIGIN } from './components/seo/seoConfig.js';
+import { getStaticSeoPage, publicSeoPaths } from './components/seo/publicSeoPages.js';
+
 const API_ORIGIN = 'https://api.rifkando.com/api';
 const PUBLIC_CATALOG_SNAPSHOT_URL = 'https://media.rifkando.com/public/catalog/latest.json';
 const SERVICE_WORKER_RECOVERY_COOKIE = 'rifkando_sw_recovery=1';
-const DEFAULT_IMAGE = `${CANONICAL_ORIGIN}/rifkando-app-icon-512.png`;
 
 const PRIVATE_PATH_PREFIXES = [
   '/admin', '/cart', '/checkout', '/favorites', '/findit/dashboard', '/login',
-  '/messages', '/operations', '/orders', '/payment', '/register', '/seller', '/settings',
+  '/messages', '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings',
 ];
-
-const STATIC_SITEMAP_PAGES = [
-  { path: '/', changefreq: 'weekly', priority: '1.0' },
-  { path: '/products', changefreq: 'hourly', priority: '0.9' },
-  { path: '/findit', changefreq: 'hourly', priority: '0.9' },
-  { path: '/services', changefreq: 'daily', priority: '0.8' },
-  { path: '/seller-guidelines', changefreq: 'monthly', priority: '0.5' },
-  { path: '/pricing', changefreq: 'monthly', priority: '0.5' },
-  { path: '/help', changefreq: 'monthly', priority: '0.4' },
-  { path: '/contact', changefreq: 'monthly', priority: '0.3' },
-  { path: '/terms', changefreq: 'monthly', priority: '0.2' },
-  { path: '/privacy', changefreq: 'monthly', priority: '0.2' },
-];
-
-const PUBLIC_PAGE_METADATA = {
-  '/': { title: 'rifKANDO | Products, Services and FINDit from Morocco', description: 'Discover products, professional services, local sellers, and FINDit requests on rifKANDO, built from Morocco for the world.' },
-  '/products': { title: 'Products in Morocco | New, Used as New and Joutiya | rifKANDO', description: 'Browse new products, used-as-new finds, and Joutiya listings in Morocco. Compare sellers and pay by cash on delivery.' },
-  '/findit': { title: 'FINDit | Ask Sellers to Find What You Need in Morocco | rifKANDO', description: 'Describe the product you need once. Sellers send matching solutions privately through rifKANDO FINDit.' },
-  '/services': { title: 'Professional Services in Morocco | rifKANDO', description: 'Explore professional service offers, portfolios, packages, and completed-client reviews on rifKANDO.' },
-  '/seller-guidelines': { title: 'Seller Guidelines | rifKANDO', description: 'Learn rifKANDO seller standards, product rules, COD fulfilment expectations, and marketplace fees.' },
-  '/pricing': { title: 'Seller Fees and Pricing | rifKANDO', description: 'Understand rifKANDO marketplace fees for product and FINDit sellers.' },
-  '/help': { title: 'Help Center | rifKANDO', description: 'Find answers about buying, selling, COD delivery, and FINDit on rifKANDO.' },
-  '/contact': { title: 'Contact rifKANDO Support', description: 'Contact rifKANDO for marketplace, seller, buyer, or COD support.' },
-  '/terms': { title: 'Terms of Service | rifKANDO', description: 'Read the rifKANDO terms of service for buyers, sellers, and marketplace use.' },
-  '/privacy': { title: 'Privacy Policy | rifKANDO', description: 'Read how rifKANDO handles privacy, account information, and marketplace data.' },
-};
 
 const normalisePath = (path = '/') => (path === '/' ? '/' : path.replace(/\/+$/, ''));
 const isPrivatePath = (path) => PRIVATE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 const isHtmlNavigation = (request) => request.method === 'GET' && request.headers.get('accept')?.includes('text/html');
+const isPageRequest = (request, path) => isHtmlNavigation(request) || (
+  request.method === 'GET'
+  && (!request.headers.has('accept') || request.headers.get('accept') === '*/*')
+  && (getStaticSeoPage(path) || isPrivatePath(path) || /^\/(?:product|profile)\/[1-9]\d*$/.test(path))
+);
 const isSafeId = (value) => /^[1-9]\d*$/.test(String(value));
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const absoluteMediaUrl = (value) => {
@@ -51,7 +31,7 @@ const getJson = async (url, timeoutMs = 3500) => {
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
-    return response.ok ? response.json() : null;
+    return response.ok ? await response.json() : null;
   } catch {
     return null;
   } finally {
@@ -60,7 +40,7 @@ const getJson = async (url, timeoutMs = 3500) => {
 };
 
 const getPageMetadata = async (path) => {
-  const staticMetadata = PUBLIC_PAGE_METADATA[path];
+  const staticMetadata = getStaticSeoPage(path);
   if (staticMetadata) {
     const schema = path === '/' ? [
       { '@context': 'https://schema.org', '@type': 'Organization', name: 'rifKANDO', url: CANONICAL_ORIGIN, logo: DEFAULT_IMAGE, description: staticMetadata.description },
@@ -120,12 +100,21 @@ const withCrawlerHeaders = (path, response) => {
   return new Response(response.body, { headers, status: response.status, statusText: response.statusText });
 };
 
+// A readable starting point for everyone, including browsers without JS.
+// React replaces this content when the application starts.
+const staticPageBody = (path, metadata) => {
+  if (!metadata.heading) return '';
+  const links = publicSeoPaths.filter((target) => target !== path && getStaticSeoPage(target).label)
+    .map((target) => `<a href="${escapeHtml(target)}">${escapeHtml(getStaticSeoPage(target).label)}</a>`);
+  return `<main class="mx-auto max-w-4xl px-5 py-10"><h1 class="text-3xl font-bold">${escapeHtml(metadata.heading)}</h1><p class="mt-3">${escapeHtml(metadata.description)}</p><nav aria-label="Marketplace sections" class="mt-4 flex flex-wrap gap-4">${links.join(' ')}</nav></main>`;
+};
+
 const applySeo = async (request, response, path) => {
   const contentType = response.headers.get('content-type') || '';
-  if (!isHtmlNavigation(request) || !contentType.includes('text/html')) return withCrawlerHeaders(path, response);
+  if (!isPageRequest(request, path) || !contentType.includes('text/html')) return withCrawlerHeaders(path, response);
 
   const metadata = await getPageMetadata(path);
-  const canonical = `${CANONICAL_ORIGIN}${path}`;
+  const canonical = escapeHtml(`${CANONICAL_ORIGIN}${path}`);
   const robots = isPrivatePath(path) ? 'noindex,follow' : 'index,follow,max-image-preview:large';
   const schema = metadata.schema?.length ? `<script type="application/ld+json">${JSON.stringify(metadata.schema).replace(/</g, '\\u003c')}</script>` : '';
   const headMarkup = [
@@ -140,12 +129,14 @@ const applySeo = async (request, response, path) => {
   // document avoids depending on a platform-specific HTML streaming API and
   // ensures metadata is present before React starts on every public route.
   const html = await response.text();
+  const bodyMarkup = staticPageBody(path, metadata);
   const rewrittenHtml = html
-    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metadata.title)}</title>`)
-    .replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${escapeHtml(metadata.description)}" />`)
-    .replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`)
-    .replace(/<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${canonical}" />`)
-    .replace(/<\/head>/i, `${headMarkup}</head>`);
+    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(metadata.title)}</title>`)
+    .replace(/<meta\s+name=["']description["'][^>]*>/i, () => `<meta name="description" content="${escapeHtml(metadata.description)}" />`)
+    .replace(/<link\s+rel=["']canonical["'][^>]*>/i, () => `<link rel="canonical" href="${canonical}" />`)
+    .replace(/<meta\s+property=["']og:url["'][^>]*>/i, '')
+    .replace(/<\/head>/i, () => `${headMarkup}</head>`)
+    .replace(/(<div id="root">)(<\/div>)/i, (_, opening, closing) => `${opening}${bodyMarkup}${closing}`);
 
   // The application shell is personalised at the edge per URL. Do not allow a
   // zone-level cache rule to reuse an old `/` shell for `/products` or another
@@ -153,6 +144,8 @@ const applySeo = async (request, response, path) => {
   // normal long-lived cache behaviour.
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store, max-age=0');
+  headers.delete('Content-Length');
+  headers.delete('ETag');
   return withCrawlerHeaders(path, new Response(rewrittenHtml, {
     headers,
     status: response.status,
@@ -182,18 +175,24 @@ const catalogSnapshotResponse = async (request) => {
 };
 
 const dynamicSitemapEntries = async () => {
-  const payload = await getJson(`${API_ORIGIN}/products?sortBy=newest&page=1&limit=100`, 5000);
-  return (Array.isArray(payload?.products) ? payload.products : [])
-    .filter((product) => isSafeId(product?.id))
-    .map((product) => {
+  const catalogs = await Promise.all(['products', 'mida'].map((section) =>
+    getJson(`${API_ORIGIN}/products?sortBy=newest&page=1&limit=100&section=${section}`, 5000)));
+  const entries = new Map();
+  for (const catalog of catalogs) {
+    for (const product of Array.isArray(catalog?.products) ? catalog.products : []) {
+      if (!isSafeId(product?.id)) continue;
+      const path = `/product/${product.id}`;
+      if (entries.has(path)) continue;
       const timestamp = Date.parse(product.updated_at || product.created_at || '');
-      return { path: `/product/${product.id}`, lastmod: Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.8' };
-    });
+      entries.set(path, { path, lastmod: Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString().slice(0, 10) });
+    }
+  }
+  return Array.from(entries.values());
 };
 
 const sitemapResponse = async (request) => {
-  const entries = [...STATIC_SITEMAP_PAGES, ...await dynamicSitemapEntries()];
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.map((entry) => `<url><loc>${escapeHtml(`${CANONICAL_ORIGIN}${entry.path}`)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}<changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`).join('')}</urlset>`;
+  const entries = [...publicSeoPaths.map((path) => ({ path })), ...await dynamicSitemapEntries()];
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.map((entry) => `<url><loc>${escapeHtml(`${CANONICAL_ORIGIN}${entry.path}`)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>`;
   return new Response(request.method === 'HEAD' ? null : body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=900', 'X-Content-Type-Options': 'nosniff' } });
 };
 
@@ -216,7 +215,7 @@ export default {
     // That redirect is correct for a missing file, but incorrect for a React
     // application route such as `/products`: serve the application shell so
     // React and the edge SEO layer can render the requested route.
-    if (isHtmlNavigation(request) && (!assetResponse.ok || assetResponse.status >= 300)) {
+    if (isPageRequest(request, normalisePath(url.pathname)) && !assetResponse.ok) {
       url.pathname = '/';
       url.search = '';
       const appShell = await env.ASSETS.fetch(new Request(url, request));
