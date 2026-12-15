@@ -1,5 +1,6 @@
 import { DEFAULT_SEO_IMAGE as DEFAULT_IMAGE, SEO_ORIGIN as CANONICAL_ORIGIN } from './components/seo/seoConfig.js';
 import { getStaticSeoPage, publicSeoPaths } from './components/seo/publicSeoPages.js';
+import { getMarketplaceGuideHtml, marketplaceGuideLanguageLinks, marketplaceGuidePaths } from './components/seo/marketplaceGuideHtml.js';
 
 const API_ORIGIN = 'https://api.rifkando.com/api';
 const PUBLIC_CATALOG_SNAPSHOT_URL = 'https://media.rifkando.com/public/catalog/latest.json';
@@ -106,7 +107,8 @@ const staticPageBody = (path, metadata) => {
   if (!metadata.heading) return '';
   const links = publicSeoPaths.filter((target) => target !== path && getStaticSeoPage(target).label)
     .map((target) => `<a href="${escapeHtml(target)}">${escapeHtml(getStaticSeoPage(target).label)}</a>`);
-  return `<main class="mx-auto max-w-4xl px-5 py-10"><h1 class="text-3xl font-bold">${escapeHtml(metadata.heading)}</h1><p class="mt-3">${escapeHtml(metadata.description)}</p><nav aria-label="Marketplace sections" class="mt-4 flex flex-wrap gap-4">${links.join(' ')}</nav></main>`;
+  const guideLinks = path === '/' ? `<p>Marketplace guide: ${marketplaceGuideLanguageLinks()}</p>` : '';
+  return `<main class="mx-auto max-w-4xl px-5 py-10"><h1 class="text-3xl font-bold">${escapeHtml(metadata.heading)}</h1><p class="mt-3">${escapeHtml(metadata.description)}</p><nav aria-label="Marketplace sections" class="mt-4 flex flex-wrap gap-4">${links.join(' ')}</nav>${guideLinks}</main>`;
 };
 
 const applySeo = async (request, response, path) => {
@@ -191,7 +193,7 @@ const dynamicSitemapEntries = async () => {
 };
 
 const sitemapResponse = async (request) => {
-  const entries = [...publicSeoPaths.map((path) => ({ path })), ...await dynamicSitemapEntries()];
+  const entries = [...[...publicSeoPaths, ...marketplaceGuidePaths].map((path) => ({ path })), ...await dynamicSitemapEntries()];
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.map((entry) => `<url><loc>${escapeHtml(`${CANONICAL_ORIGIN}${entry.path}`)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>`;
   return new Response(request.method === 'HEAD' ? null : body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=900', 'X-Content-Type-Options': 'nosniff' } });
 };
@@ -209,6 +211,20 @@ export default {
     }
     if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/catalog/latest.json') return catalogSnapshotResponse(request);
     if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/sitemap.xml') return sitemapResponse(request);
+
+    const path = normalisePath(url.pathname);
+    if (marketplaceGuidePaths.includes(path)) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+      }
+      if (url.pathname !== path) return Response.redirect(`${CANONICAL_ORIGIN}${path}${url.search}`, 301);
+      return new Response(request.method === 'HEAD' ? null : getMarketplaceGuideHtml(path), { headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=300',
+        'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        'X-Content-Type-Options': 'nosniff',
+      } });
+    }
 
     const assetResponse = await env.ASSETS.fetch(request);
     // Cloudflare Assets may return a redirect for an unknown browser route.

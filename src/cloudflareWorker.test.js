@@ -56,6 +56,9 @@ describe('Cloudflare Worker catalog snapshot route', () => {
     expect(sitemap).toContain('<loc>https://www.rifkando.com/services</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/courses</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/food-market</loc>');
+    expect(sitemap).toContain('<loc>https://www.rifkando.com/en/marketplace-guide</loc>');
+    expect(sitemap).toContain('<loc>https://www.rifkando.com/fr/guide-marketplace</loc>');
+    expect(sitemap).toContain('<loc>https://www.rifkando.com/ar/marketplace-guide</loc>');
     expect(sitemap).not.toContain('/login</loc>');
     expect(assetsFetch).not.toHaveBeenCalled();
   });
@@ -163,5 +166,41 @@ describe('Cloudflare Worker catalog snapshot route', () => {
 
     expect(response.headers.get('clear-site-data')).toBe('"storage"');
     expect(response.headers.get('set-cookie')).toContain('rifkando_sw_recovery=1');
+  });
+});
+
+describe('localized marketplace guides', () => {
+  const pages = [
+    ['en', 'ltr', '/en/marketplace-guide', 'Where to start'],
+    ['fr', 'ltr', '/fr/guide-marketplace', 'Par où commencer ?'],
+    ['ar', 'rtl', '/ar/marketplace-guide', 'من أين تبدأ؟'],
+  ];
+
+  it.each(pages)('serves full %s content and links to every language and marketplace section', async (language, direction, path, heading) => {
+    const response = await worker.fetch(new Request(`https://www.rifkando.com${path}`), {});
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await response.text();
+    expect(html).toContain(`<html lang="${language}" dir="${direction}">`);
+    expect(html).toContain(`<h2>${heading}</h2>`);
+    expect(html).toContain(`rel="canonical" href="https://www.rifkando.com${path}"`);
+    for (const [alternate, , alternatePath] of pages) {
+      expect(html).toContain(`hreflang="${alternate}" href="https://www.rifkando.com${alternatePath}"`);
+    }
+    expect(html).toContain('hreflang="x-default" href="https://www.rifkando.com/en/marketplace-guide"');
+    for (const section of ['products', 'food-market', 'services', 'courses', 'findit']) {
+      expect(html).toContain(`href="/${section}"`);
+    }
+    expect(html.match(/<article>/g)).toHaveLength(5);
+    expect(html).not.toContain('<script');
+  });
+
+  it('supports HEAD and redirects trailing-slash variants', async () => {
+    const response = await worker.fetch(new Request('https://www.rifkando.com/fr/guide-marketplace', { method: 'HEAD' }), {});
+    expect(response.status).toBe(200);
+    await expect(response.text()).resolves.toBe('');
+    const redirect = await worker.fetch(new Request('https://www.rifkando.com/fr/guide-marketplace/?ref=test'), {});
+    expect(redirect.status).toBe(301);
+    expect(redirect.headers.get('location')).toBe('https://www.rifkando.com/fr/guide-marketplace?ref=test');
   });
 });
