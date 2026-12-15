@@ -5,7 +5,8 @@ export const marketplaceGuides = {
     title: 'Moroccan Marketplace Guide | Buy, Sell and Learn | rifKANDO',
     description: 'See how rifKANDO works in Morocco: buy and sell products, find local food, hire professionals, take courses and ask sellers to find an item.',
     heading: 'How rifKANDO works: a guide to the Moroccan marketplace',
-    intro: 'rifKANDO is a marketplace built in Morocco. Browse listings when you know what you want to buy. Compare portfolios when you need someone’s expertise. And when the catalog comes up empty, use FINDit to tell sellers exactly what you need.',
+    origin: 'Founded in Kassita, in Morocco’s Rif region.',
+    intro: 'rifKANDO is an online marketplace without a public storefront. Browse listings when you know what you want to buy. Compare portfolios when you need someone’s expertise. And when the catalog comes up empty, use FINDit to tell sellers exactly what you need.',
     sectionsHeading: 'Where to start',
     languageLabel: 'Guide languages',
     sections: [
@@ -26,7 +27,8 @@ export const marketplaceGuides = {
     title: 'Marketplace marocaine : guide pour acheter et vendre | rifKANDO',
     description: 'Découvrez la marketplace rifKANDO au Maroc : produits neufs et d’occasion, alimentation locale, prestations, cours et demandes FINDit.',
     heading: 'rifKANDO : le guide de la marketplace marocaine',
-    intro: 'rifKANDO est une place de marché créée au Maroc. On peut y acheter un article, comparer les offres de professionnels ou chercher une formation. Si le catalogue ne contient pas ce dont vous avez besoin, vous pouvez publier une demande sur FINDit.',
+    origin: 'Créé à Kassita, dans le Rif marocain.',
+    intro: 'rifKANDO est une place de marché en ligne, sans boutique ouverte au public. Vous pouvez y acheter un article, comparer les offres de professionnels ou chercher une formation. Si le catalogue ne contient pas ce dont vous avez besoin, publiez une demande sur FINDit.',
     sectionsHeading: 'Par où commencer ?',
     languageLabel: 'Langues du guide',
     sections: [
@@ -47,7 +49,8 @@ export const marketplaceGuides = {
     title: 'دليل السوق الإلكتروني المغربي للبيع والشراء | rifKANDO',
     description: 'تعرّف إلى ريفكاندو في المغرب: منتجات جديدة ومستعملة، مأكولات محلية، خدمات مهنية، دورات تعليمية، وطلبات جدها.',
     heading: 'دليل ريفكاندو: سوق إلكتروني مغربي للبيع والشراء',
-    intro: 'ريفكاندو سوق إلكتروني انطلق من المغرب. يمكنك تصفح المنتجات، ومقارنة عروض المهنيين، والبحث عن دورة مناسبة. وإذا لم تجد ما تحتاج إليه في قوائم المنتجات، صفه للبائعين عبر «جدها».',
+    origin: 'تأسّس ريفكاندو في كاسيتا بمنطقة الريف في المغرب.',
+    intro: 'ريفكاندو سوق إلكتروني لا يملك متجرًا مفتوحًا للعموم. يمكنك تصفح المنتجات، ومقارنة عروض المهنيين، والبحث عن دورة مناسبة. وإذا لم تجد ما تحتاج إليه في قوائم المنتجات، صفه للبائعين عبر «جدها».',
     sectionsHeading: 'من أين تبدأ؟',
     languageLabel: 'لغات الدليل',
     sections: [

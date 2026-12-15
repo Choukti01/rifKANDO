@@ -183,6 +183,7 @@ describe('localized marketplace guides', () => {
     const html = await response.text();
     expect(html).toContain(`<html lang="${language}" dir="${direction}">`);
     expect(html).toContain(`<h2>${heading}</h2>`);
+    expect(html).toContain(language === 'ar' ? 'كاسيتا' : 'Kassita');
     expect(html).toContain(`rel="canonical" href="https://www.rifkando.com${path}"`);
     for (const [alternate, , alternatePath] of pages) {
       expect(html).toContain(`hreflang="${alternate}" href="https://www.rifkando.com${alternatePath}"`);
@@ -193,6 +194,19 @@ describe('localized marketplace guides', () => {
     }
     expect(html.match(/<article>/g)).toHaveLength(5);
     expect(html).not.toContain('<script');
+  });
+
+  it('describes Kassita only as the marketplace founding place', async () => {
+    const shell = '<html><head><title>rifKANDO</title></head><body><div id="root"></div></body></html>';
+    const response = await worker.fetch(new Request('https://www.rifkando.com/'), {
+      ASSETS: { fetch: vi.fn().mockResolvedValue(new Response(shell, { headers: { 'Content-Type': 'text/html' } })) },
+    });
+    const html = await response.text();
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+    expect(html).toContain('Founded in Kassita, in Morocco’s Rif region.');
+    expect(schema[0].foundingLocation).toEqual({ '@type': 'Place', name: 'Kassita, Rif, Morocco' });
+    expect(schema[0]).not.toHaveProperty('address');
+    expect(schema[0]).not.toHaveProperty('geo');
   });
 
   it('supports HEAD and redirects trailing-slash variants', async () => {

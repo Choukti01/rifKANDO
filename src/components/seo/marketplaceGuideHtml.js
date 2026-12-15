@@ -35,7 +35,7 @@ export function getMarketplaceGuideHtml(path) {
 <body>
 <header class="wrap top"><a class="brand" href="/"><img width="36" height="36" src="/rifkando-app-icon-192.png" alt="">rifKANDO</a><nav aria-label="${escape(guide.languageLabel)}">${marketplaceGuideLanguageLinks()}</nav></header>
 <main class="wrap">
-  <div class="hero"><h1>${escape(guide.heading)}</h1><p>${escape(guide.intro)}</p></div>
+  <div class="hero"><h1>${escape(guide.heading)}</h1><p>${escape(guide.origin)}</p><p>${escape(guide.intro)}</p></div>
   <section><h2>${escape(guide.sectionsHeading)}</h2><div class="grid">${sections}</div></section>
   <section class="seller"><h2>${escape(guide.sellerHeading)}</h2><p>${escape(guide.sellerBody)}</p><a href="/choose-seller-type">${escape(guide.sellerLink)}</a></section>
 </main>

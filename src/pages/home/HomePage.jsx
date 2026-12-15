@@ -151,6 +151,7 @@ const HomePage = () => {
             <p className="hero-description">
               {t('home.valueStatement')}
             </p>
+            <p className="home-brand-origin" lang={guide.path.split('/')[1]}>{guide.origin}</p>
             <div className="hero-buttons">
               <Link to="/products" className="btn btn-primary btn-large">{t('home.startShopping')}</Link>
               <Link to="/choose-seller-type" className="btn btn-outline btn-large">{t('home.becomeSeller')}</Link>
@@ -327,7 +328,8 @@ const HomePage = () => {
         .hero-title-leading { color: var(--color-black); }
         .hero-title-accent { position: relative; display: inline-block; color: var(--color-brand-action); }
         .hero-title-accent::after { content: ''; position: absolute; right: 0; bottom: -0.12em; left: 0; height: 0.12em; border-radius: var(--radius-full); background: var(--color-brand-blue); opacity: 0.85; }
-        .hero-description { max-width: 46rem; margin: 0 auto 2rem; font-size: 1.125rem; color: #475569; line-height: 1.7; }
+        .hero-description { max-width: 46rem; margin: 0 auto .75rem; font-size: 1.125rem; color: #475569; line-height: 1.7; }
+        .home-brand-origin { margin: 0 auto 1.25rem; color: #475569; font-size: .9375rem; }
         .home-guide-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-brand-action-hover); text-decoration: underline; text-underline-offset: .2em; }
         .hero-buttons { display: flex; gap: 1rem; justify-content: center; }
         .btn-large { padding: 0.875rem 2rem; font-size: 1rem; }

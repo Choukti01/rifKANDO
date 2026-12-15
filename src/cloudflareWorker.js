@@ -1,6 +1,7 @@
-import { DEFAULT_SEO_IMAGE as DEFAULT_IMAGE, SEO_ORIGIN as CANONICAL_ORIGIN } from './components/seo/seoConfig.js';
+import { DEFAULT_SEO_IMAGE as DEFAULT_IMAGE, SEO_ORIGIN as CANONICAL_ORIGIN, getHomepageSchema } from './components/seo/seoConfig.js';
 import { getStaticSeoPage, publicSeoPaths } from './components/seo/publicSeoPages.js';
 import { getMarketplaceGuideHtml, marketplaceGuideLanguageLinks, marketplaceGuidePaths } from './components/seo/marketplaceGuideHtml.js';
+import { marketplaceGuides } from './components/seo/marketplaceGuideCopy.js';
 
 const API_ORIGIN = 'https://api.rifkando.com/api';
 const PUBLIC_CATALOG_SNAPSHOT_URL = 'https://media.rifkando.com/public/catalog/latest.json';
@@ -43,10 +44,7 @@ const getJson = async (url, timeoutMs = 3500) => {
 const getPageMetadata = async (path) => {
   const staticMetadata = getStaticSeoPage(path);
   if (staticMetadata) {
-    const schema = path === '/' ? [
-      { '@context': 'https://schema.org', '@type': 'Organization', name: 'rifKANDO', url: CANONICAL_ORIGIN, logo: DEFAULT_IMAGE, description: staticMetadata.description },
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: 'rifKANDO', url: CANONICAL_ORIGIN },
-    ] : undefined;
+    const schema = path === '/' ? getHomepageSchema(staticMetadata.description) : undefined;
     return { ...staticMetadata, image: DEFAULT_IMAGE, type: 'website', schema };
   }
 
@@ -107,7 +105,7 @@ const staticPageBody = (path, metadata) => {
   if (!metadata.heading) return '';
   const links = publicSeoPaths.filter((target) => target !== path && getStaticSeoPage(target).label)
     .map((target) => `<a href="${escapeHtml(target)}">${escapeHtml(getStaticSeoPage(target).label)}</a>`);
-  const guideLinks = path === '/' ? `<p>Marketplace guide: ${marketplaceGuideLanguageLinks()}</p>` : '';
+  const guideLinks = path === '/' ? `<p>${escapeHtml(marketplaceGuides.en.origin)}</p><p>Marketplace guide: ${marketplaceGuideLanguageLinks()}</p>` : '';
   return `<main class="mx-auto max-w-4xl px-5 py-10"><h1 class="text-3xl font-bold">${escapeHtml(metadata.heading)}</h1><p class="mt-3">${escapeHtml(metadata.description)}</p><nav aria-label="Marketplace sections" class="mt-4 flex flex-wrap gap-4">${links.join(' ')}</nav>${guideLinks}</main>`;
 };
 
