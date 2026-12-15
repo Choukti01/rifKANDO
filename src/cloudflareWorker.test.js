@@ -183,7 +183,7 @@ describe('localized marketplace guides', () => {
     const html = await response.text();
     expect(html).toContain(`<html lang="${language}" dir="${direction}">`);
     expect(html).toContain(`<h2>${heading}</h2>`);
-    expect(html).toContain(language === 'ar' ? 'كاسيتا' : 'Kassita');
+    expect(html).toContain(language === 'ar' ? 'كاسيطا' : 'Kassita');
     expect(html).toContain(`rel="canonical" href="https://www.rifkando.com${path}"`);
     for (const [alternate, , alternatePath] of pages) {
       expect(html).toContain(`hreflang="${alternate}" href="https://www.rifkando.com${alternatePath}"`);
