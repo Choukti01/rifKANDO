@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { TARIFIT } from '../../i18n/tarifit'
+import WaveDivider from '../common/WaveDivider'
 
-const Footer = () => {
+const Footer = ({ curvedEdge = false }) => {
   const currentYear = new Date().getFullYear()
   const { t, i18n } = useTranslation()
   const [footerVisible, setFooterVisible] = useState(false)
@@ -60,6 +61,7 @@ const Footer = () => {
   return (
     <>
       <footer className={`footer ${footerVisible ? 'footer-visible' : ''}`}>
+        {curvedEdge && <WaveDivider className="home-wave-edge home-wave-edge--footer" tone="blue" />}
         <div className="container">
           <div className="footer-grid">
             <div className="footer-brand">
@@ -122,9 +124,10 @@ const Footer = () => {
           margin-top: auto;
           padding: clamp(3.5rem, 7vw, 5.5rem) 0 1.25rem;
           color: rgba(26, 26, 26, 0.78);
-          background:
+          --footer-surface:
             linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.32)),
             linear-gradient(120deg, var(--color-primary), var(--color-primary-light));
+          background: var(--footer-surface);
           border-top: 0;
           box-shadow: 0 -18px 50px rgba(95, 158, 160, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.58);
           backdrop-filter: blur(20px) saturate(145%);
@@ -156,9 +159,27 @@ const Footer = () => {
         }
 
         .footer.footer-visible {
-          background:
+          --footer-surface:
             linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.4)),
             linear-gradient(120deg, var(--color-primary), var(--color-primary-light));
+        }
+
+        .app-shell--home .footer {
+          margin-top: calc(-1 * var(--home-wave-depth));
+          background: none;
+          box-shadow: none;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
+        }
+
+        .app-shell--home .footer::before {
+          background:
+            radial-gradient(circle at 6% 5%, rgba(255, 255, 255, 0.78), transparent 24rem),
+            radial-gradient(circle at 94% 78%, rgba(95, 158, 160, 0.24), transparent 26rem),
+            linear-gradient(135deg, rgba(255, 255, 255, 0.38), transparent 36%),
+            var(--footer-surface);
+          -webkit-mask: var(--home-wave-top-mask);
+          mask: var(--home-wave-top-mask);
         }
 
         .footer-grid {

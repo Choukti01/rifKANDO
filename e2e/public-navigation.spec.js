@@ -87,8 +87,24 @@ for (const [locale, width, height] of [['en', 360, 780], ['ar', 390, 844], ['fr'
     await expect(page.locator('.home-findit-link')).toHaveAttribute('href', '/findit');
     await expect(page.locator('.home-page .featured-grid .card')).toBeVisible();
     await assertFits();
+    await expect(page.locator('.home-wave-edge')).toHaveCount(3);
+    await expect(page.locator('.app-header-wave, .app-footer-wave')).toHaveCount(0);
+    for (const surface of ['.navbar', '.home-page .cta-section', '.footer']) {
+      await expect(page.locator(surface).locator('.home-wave-edge')).toHaveAttribute('aria-hidden', 'true');
+      expect(await page.locator(surface).evaluate(element =>
+        getComputedStyle(element, '::before').getPropertyValue('mask-image'),
+      )).toContain('data:image/svg+xml');
+    }
+    if (width < 640) {
+      const menu = page.locator('.mobile-menu-btn');
+      await menu.click();
+      await expect(page.locator('#mobile-navigation')).toBeVisible();
+      await menu.click();
+      await expect(page.locator('#mobile-navigation')).toHaveCount(0);
+    }
 
     await visit(page, '/products');
+    await expect(page.locator('.home-wave-edge')).toHaveCount(0);
     const card = page.locator('.product-card').first();
     await expect(card).toBeVisible();
     await expect(card.locator('.old-price')).toHaveCount(0);

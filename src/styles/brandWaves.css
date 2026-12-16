@@ -39,6 +39,55 @@
   margin-bottom: -1px;
 }
 
+/* The curve is the edge of each surface, not a divider in a separate band.
+   Match the mask paths to WaveDivider and overlap the solid layer by one pixel. */
+:root {
+  --home-wave-depth: clamp(0.75rem, 1.4vw, 1.2rem);
+  --home-wave-top-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V32H0Z'/%3E%3C/svg%3E");
+  --home-wave-bottom-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V0H0Z'/%3E%3C/svg%3E");
+  --home-wave-top-mask: var(--home-wave-top-shape) top / 100% var(--home-wave-depth) no-repeat, linear-gradient(#000, #000) bottom / 100% calc(100% - var(--home-wave-depth) + 1px) no-repeat;
+  --home-wave-bottom-mask: var(--home-wave-bottom-shape) bottom / 100% var(--home-wave-depth) no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - var(--home-wave-depth) + 1px) no-repeat;
+}
+
+.app-shell--home > .app-main { padding-bottom: 0; }
+
+.home-wave-edge {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: var(--home-wave-depth);
+}
+
+.home-wave-edge .wave-divider__line { stroke-width: 1.5; }
+.home-wave-edge--header { top: 100%; }
+.home-wave-edge--cta { bottom: 100%; }
+.home-wave-edge--footer { top: 0; }
+.home-wave-edge--footer .wave-divider__line { opacity: 0.65; }
+
+/* Mask only the glass surface; menus and focus rings must not be clipped. */
+.app-shell--home .navbar,
+.app-shell--home .navbar.navbar-scrolled {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app-shell--home .navbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--home-wave-depth));
+  pointer-events: none;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-mask: var(--home-wave-bottom-mask);
+  mask: var(--home-wave-bottom-mask);
+}
+
+.app-shell--home .navbar.navbar-scrolled::before { background: var(--glass-bg-scrolled); }
+
 @media (max-width: 640px) {
   .wave-divider { height: 0.7rem; }
 

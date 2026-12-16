@@ -130,6 +130,7 @@ function AppContent() {
   const [apiAvailable, setApiAvailable] = useState(null)
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const isWorkspaceRoute = /^\/(?:admin|operations|seller|cart|checkout|orders|findit\/dashboard|service-workroom|login|register)/.test(location.pathname)
+  const isHomeRoute = location.pathname === '/'
 
   useEffect(() => {
     let active = true
@@ -156,12 +157,12 @@ function AppContent() {
         <GuideProvider>
         <CartProvider>
           <FavoritesProvider>
-            <LocalizedBrand><div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <LocalizedBrand><div className={`app-shell${isHomeRoute ? ' app-shell--home' : ''}`} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
               <RouteSeo />
-              <Navbar />
+              <Navbar curvedEdge={isHomeRoute} />
               {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
-                {!isWorkspaceRoute && <WaveDivider className="app-header-wave" tone="soft" />}
+                {!isWorkspaceRoute && !isHomeRoute && <WaveDivider className="app-header-wave" tone="soft" />}
                 <TarifitPreview />
                 <WelcomeGuide />
                 <PageTransition key={transitionKey}>
@@ -367,8 +368,8 @@ function AppContent() {
                     </Suspense>
                 </PageTransition>
               </main>
-              <WaveDivider className="app-footer-wave" tone="blue" />
-              <Footer />
+              {!isHomeRoute && <WaveDivider className="app-footer-wave" tone="blue" />}
+              <Footer curvedEdge={isHomeRoute} />
             </div></LocalizedBrand>
             <Toaster 
               position="top-center"
