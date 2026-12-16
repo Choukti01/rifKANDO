@@ -196,14 +196,15 @@ describe('localized marketplace guides', () => {
     expect(html).not.toContain('<script');
   });
 
-  it('describes Kassita only as the marketplace founding place', async () => {
+  it('keeps the founding location in structured data without showing the origin sentence on the homepage', async () => {
     const shell = '<html><head><title>rifKANDO</title></head><body><div id="root"></div></body></html>';
     const response = await worker.fetch(new Request('https://www.rifkando.com/'), {
       ASSETS: { fetch: vi.fn().mockResolvedValue(new Response(shell, { headers: { 'Content-Type': 'text/html' } })) },
     });
     const html = await response.text();
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
-    expect(html).toContain('Founded in Kassita, in Morocco’s Rif region.');
+    expect(html).not.toContain('Founded in Kassita,');
+    expect(html).toContain('Marketplace guide:');
     expect(schema[0].foundingLocation).toEqual({ '@type': 'Place', name: 'Kassita, Rif, Morocco' });
     expect(schema[0]).not.toHaveProperty('address');
     expect(schema[0]).not.toHaveProperty('geo');
