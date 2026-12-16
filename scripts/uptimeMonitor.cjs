@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { setTimeout: wait } = require('node:timers/promises');
 const { checkPublicCatalogs } = require('../rifKANDI-backend/scripts/publicCatalogChecks.cjs');
-const { monitorUserAgent, expectMonitorHttp200 } = require('../rifKANDI-backend/scripts/monitorHttp.cjs');
+const { EDGE_BLOCKED, summarizeFailures, monitorHeaders, expectMonitorHttp200 } = require('../rifKANDI-backend/scripts/monitorHttp.cjs');
 
 const site = 'https://www.rifkando.com';
 const api = 'https://api.rifkando.com';
@@ -15,7 +15,8 @@ const checks = {
 async function probe(kind, request = fetch) {
   if (kind === 'catalog') return checkPublicCatalogs({ apiOrigin: api, browserOrigin: site, request });
   const json = kind !== 'storefront';
-  const r = await request(checks[kind][0], { headers: { Accept: json ? 'application/json' : 'text/html', 'User-Agent': monitorUserAgent, ...(json && { Origin: site }) }, redirect: 'error', signal: AbortSignal.timeout(12000) });
+  const url = checks[kind][0];
+  const r = await request(url, { headers: monitorHeaders({ Accept: json ? 'application/json' : 'text/html', ...(json && { Origin: site }) }), redirect: 'error', signal: AbortSignal.timeout(12000) });
   expectMonitorHttp200(kind, r);
   if (!json) {
     assert.match(r.headers.get('content-type') || '', /text\/html/i);
@@ -27,12 +28,18 @@ async function probe(kind, request = fetch) {
   assert.equal(data.status, 'ok', 'Unexpected API health');
 }
 
-async function sample(check, pause = () => wait(10000)) {
+async function sampleStatus(check, pause = () => wait(10000)) {
+  const errors = [];
   for (let i = 0; i < 2; i++) {
     try { await check(); return null; }
-    catch (e) { if (i) return e.message.slice(0,500); await pause(); }
+    catch (e) { errors.push(e); if (!i) await pause(); }
   }
+  const failure = summarizeFailures(errors);
+  return { blocked: failure.code === EDGE_BLOCKED, message: errors.at(-1).message === errors[0].message
+    ? errors[0].message.slice(0, 500) : failure.message.slice(0, 500) };
 }
+
+const sample = async (check, pause) => (await sampleStatus(check, pause))?.message ?? null;
 
 function gh(args) {
   return execFileSync('gh', args, { encoding: 'utf8', timeout: 20000 }).trim();
@@ -43,16 +50,18 @@ function openBotIssues(repo) {
   return JSON.parse(gh(['api','--paginate','--slurp',path])).flat()
     .filter(i => !i.pull_request && i.user?.login === 'github-actions[bot]');
 }
-function reconcile(kind, failure, drill = false) {
+function reconcile(kind, failure, drill = false, blocked = false) {
   const repo = process.env.GITHUB_REPOSITORY;
   const owner = process.env.GITHUB_REPOSITORY_OWNER;
   const url = 'https://github.com/' + repo + '/actions/runs/' + process.env.GITHUB_RUN_ID;
-  const title = (drill ? '[TEST ONLY ' + process.env.GITHUB_RUN_ID + '] ' : '') + '[uptime] ' + kind;
+  const title = (drill ? '[TEST ONLY ' + process.env.GITHUB_RUN_ID + '] ' : '') + (blocked ? '[monitor blocked] ' : '[uptime] ') + kind;
   const issues = openBotIssues(repo);
   const issue = issues.find(i => i.title === title);
   if (failure && !issue) {
     gh(['issue','create','--repo',repo,'--assignee',owner,'--title',title,'--body',
-      (drill ? 'Test only. No production request failed.\n\n' : '') + 'Two consecutive checks failed: ' + failure + '\n\n' + checks[kind][1] + '\n\nRun: ' + url]);
+      (drill ? 'Test only. No production request failed.\n\n' : '') +
+      (blocked ? 'Cloudflare blocked both probes. Customer availability is unknown: ' : 'Two consecutive checks failed: ') +
+      failure + '\n\n' + (blocked ? 'Look up the Ray ID in Cloudflare Security Events.' : checks[kind][1]) + '\n\nRun: ' + url]);
     return 'opened';
   }
   if (!failure && issue) {
@@ -92,11 +101,17 @@ async function main() {
   assert.ok(kinds, 'Unknown monitor mode');
   for (const kind of kinds) {
     try {
-      const failure = await sample(() => probe(kind));
-      console.log(kind, failure || 'OK', reconcile(kind, failure));
-      if (failure) process.exitCode = 1;
+      const failure = await sampleStatus(() => probe(kind));
+      if (failure?.blocked) {
+        console.warn(kind, 'Public verification blocked by Cloudflare:', failure.message, reconcile(kind, failure.message, false, true));
+        process.exitCode ||= 2;
+      } else {
+        console.log(kind, failure?.message || 'OK', reconcile(kind, failure?.message));
+        if (failure) process.exitCode = 1;
+        else reconcile(kind, null, false, true);
+      }
     } catch (e) { console.error(kind, e.message); process.exitCode = 1; }
   }
 }
-module.exports = {probe, sample};
+module.exports = {probe, sample, sampleStatus};
 if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });

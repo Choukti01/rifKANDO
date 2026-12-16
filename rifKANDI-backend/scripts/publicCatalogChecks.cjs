@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { monitorUserAgent, expectMonitorHttp200 } = require('./monitorHttp.cjs');
+const { monitorHeaders, expectMonitorHttp200, summarizeFailures } = require('./monitorHttp.cjs');
 
 const catalogs = [
   ['Products', '/api/products?limit=1', 'products'],
@@ -12,8 +12,9 @@ const catalogs = [
 async function checkPublicCatalogs({ apiOrigin, browserOrigin, request = fetch }) {
   const failures = await Promise.all(catalogs.map(async ([name, path, key]) => {
     try {
-      const response = await request(apiOrigin + path, {
-        headers: { Accept: 'application/json', Origin: browserOrigin, 'User-Agent': monitorUserAgent },
+      const url = apiOrigin + path;
+      const response = await request(url, {
+        headers: monitorHeaders({ Accept: 'application/json', Origin: browserOrigin }),
         signal: AbortSignal.timeout(12_000),
         redirect: 'error',
       });
@@ -28,10 +29,13 @@ async function checkPublicCatalogs({ apiOrigin, browserOrigin, request = fetch }
           typeof item.title === 'string' && item.title.trim()), 'Invalid ' + key + ' response');
       return null;
     } catch (error) {
-      return name + ': ' + (error.name === 'TypeError' ? 'Network request failed' : error.message.trim());
+      const failure = new Error(name + ': ' + (error.name === 'TypeError' ? 'Network request failed' : error.message.trim()));
+      failure.code = error.code;
+      return failure;
     }
   }));
-  assert.ok(failures.every(failure => !failure), failures.filter(Boolean).join('; '));
+  const failure = summarizeFailures(failures.filter(Boolean));
+  if (failure) throw failure;
   return catalogs.map(([name]) => name);
 }
 

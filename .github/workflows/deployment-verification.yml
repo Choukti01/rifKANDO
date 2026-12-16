@@ -13,8 +13,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  provider-release:
+    name: Verify provider release (${{ matrix.provider }})
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [cloudflare, railway]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.16.0
+      - name: Report provider verification configuration
+        id: provider-config
+        env:
+          PROVIDER_SCOPE: ${{ matrix.provider }}
+          CF_ACCOUNT_ID: ${{ vars.RIFKANDO_CF_ACCOUNT_ID }}
+          CF_READ_TOKEN_CONFIGURED: ${{ matrix.provider == 'cloudflare' && secrets.RIFKANDO_CF_RELEASE_READ_TOKEN != '' }}
+          RAILWAY_RELEASE_ORIGIN: ${{ vars.RIFKANDO_RAILWAY_RELEASE_ORIGIN }}
+        run: |
+          if [ "$PROVIDER_SCOPE" = cloudflare ] && { [ -z "$CF_ACCOUNT_ID" ] || [ "$CF_READ_TOKEN_CONFIGURED" != true ]; }; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare provider verification: **not configured; not verified**." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Cloudflare provider verification not configured."
+          elif [ "$PROVIDER_SCOPE" = railway ] && [ -z "$RAILWAY_RELEASE_ORIGIN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Railway provider verification: **not configured; not verified**. Use the Railway dashboard." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Railway provider verification not configured. Do not expose a new public origin solely for this check."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check deployed release independently of the public host
+        if: steps.provider-config.outputs.ready == 'true'
+        env:
+          PROVIDER_SCOPE: ${{ matrix.provider }}
+          CF_ACCOUNT_ID: ${{ vars.RIFKANDO_CF_ACCOUNT_ID }}
+          CF_WORKER_NAME: rifkando
+          CF_RELEASE_READ_TOKEN: ${{ matrix.provider == 'cloudflare' && secrets.RIFKANDO_CF_RELEASE_READ_TOKEN || '' }}
+          RAILWAY_RELEASE_ORIGIN: ${{ vars.RIFKANDO_RAILWAY_RELEASE_ORIGIN }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$PROVIDER_SCOPE" = cloudflare ]; then
+            export EXPECTED_RELEASE_SHA="$GITHUB_SHA"
+          else
+            if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null; then
+              git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- rifKANDI-backend || export EXPECTED_RELEASE_SHA="$GITHUB_SHA"
+            fi
+          fi
+          for attempt in 1 2 3 4 5 6; do
+            if node rifKANDI-backend/scripts/providerReleaseCheck.cjs; then exit 0; fi
+            if [ "$attempt" = 6 ]; then exit 1; fi
+            sleep 45
+          done
+
   verify:
-    name: Verify production (${{ matrix.scope }})
+    name: Verify public reachability (${{ matrix.scope }})
     strategy:
       fail-fast: false
       matrix:
@@ -23,6 +81,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-node@v6
         with:
@@ -38,13 +99,25 @@ jobs:
           STOREFRONT_URL: https://www.rifkando.com
           STOREFRONT_ORIGIN: https://www.rifkando.com
           READINESS_SCOPE: ${{ matrix.scope }}
+          PREVIOUS_SHA: ${{ github.event.before }}
         run: |
+          # Railway may skip frontend-only pushes; still check its health.
+          if [ "$READINESS_SCOPE" = storefront ]; then
+            export EXPECTED_RELEASE_SHA="$GITHUB_SHA"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null; then
+            git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- rifKANDI-backend || export EXPECTED_RELEASE_SHA="$GITHUB_SHA"
+          fi
+
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if result=$(node scripts/productionReadinessCheck.js 2>&1); then
-              echo "$result"
-              exit 0
-            fi
+            status=0
+            result=$(node scripts/productionReadinessCheck.js 2>&1) || status=$?
             echo "$result"
+            if [ "$status" = "0" ]; then exit 0; fi
+            if [ "$status" = "2" ]; then
+              echo "Public reachability ($READINESS_SCOPE): **inconclusive**. Cloudflare challenged this automated request." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning title=Public verification inconclusive::Cloudflare challenged the probe. Customer availability was not verified."
+              exit 2
+            fi
             if [ "$attempt" = "10" ] || [[ "$result" = *"HTTP 403"* ]]; then
               reason=$(printf '%s\n' "$result" | tail -n 1 | sed 's/%/%25/g')
               echo "::error title=Production readiness (${READINESS_SCOPE})::$reason"

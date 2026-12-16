@@ -410,6 +410,9 @@ const checkDatabaseHealth = () => new Promise((resolve, reject) => {
 });
 
 app.get('/health', (req, res) => {
+  const commit = process.env.RAILWAY_GIT_COMMIT_SHA || '';
+  res.set('Cache-Control', 'no-store');
+  if (/^[0-9a-f]{40}$/i.test(commit)) res.set('X-rifKANDO-Release', commit.toLowerCase());
   return res.status(200).json({
     status: 'ok',
     service: 'rifkando-api',

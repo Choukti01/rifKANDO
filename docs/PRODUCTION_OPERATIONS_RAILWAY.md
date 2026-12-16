@@ -76,6 +76,34 @@ npm run verify:production
 
 ## Deploy and rollback
 
+The deployment check verifies the commit embedded by Workers Builds in the
+storefront HTML. For pushes that change the backend it also checks the Railway
+Git commit on the API health response. A plain HTTP 200 from an older release
+is not sufficient. Scheduled uptime checks do not pin a commit.
+
+### Separate provider release state from public reachability
+
+- Public checks report ready, failed, or inconclusive when Cloudflare provides
+  its challenge header. An inconclusive GitHub check is deliberately non-green.
+  Repeated challenges open a monitoring issue, not an outage issue, and never
+  close an open outage. A successful public retry closes a blocked-monitor issue.
+- Standard Bot Fight Mode cannot be skipped via WAF custom rules. Do not set
+  RIFKANDO_MONITOR_TOKEN, allowlist shared runner IPs, or change DNS for this.
+  Use the Ray ID in Security Events and independently check from a normal browser
+  if public reachability is inconclusive.
+- To enable the Cloudflare provider check, set the Actions variable
+  RIFKANDO_CF_ACCOUNT_ID and store a user-owned, account-scoped read token as
+  RIFKANDO_CF_RELEASE_READ_TOKEN. Use only permissions accepted by the
+  deployment and build-metadata read endpoints. Do not use an edit or deploy
+  token. This check matches all Worker versions receiving traffic to the expected
+  commit, including after a rollback or a traffic split.
+- Railway checks are independent only if an existing approved Railway service
+  URL is set in the Actions variable RIFKANDO_RAILWAY_RELEASE_ORIGIN. Do not
+  expose a new public API origin just for monitoring. Without an approved URL,
+  use Railway's dashboard to verify the active commit and deployment readiness;
+  the automated provider job explicitly reports it is unconfigured.
+- Provider results are never a substitute for verifying the public shopper path.
+
 1. Run local quality checks before merging or pushing.
 2. Railway deploys `main` from the `rifKANDI-backend` root directory.
 3. Wait for Railway’s `/ready` health check to pass.

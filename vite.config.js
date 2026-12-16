@@ -18,8 +18,19 @@ const guideMiddleware = (server) => {
   });
 };
 
+const releaseMarker = {
+  name: 'rifkando-release-marker',
+  apply: 'build',
+  transformIndexHtml() {
+    const commit = process.env.WORKERS_CI_COMMIT_SHA || '';
+    return /^[0-9a-f]{40}$/i.test(commit)
+      ? [{ tag: 'meta', attrs: { name: 'rifkando-release', content: commit.toLowerCase() }, injectTo: 'head' }]
+      : [];
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), { name: 'marketplace-guide', configureServer: guideMiddleware, configurePreviewServer: guideMiddleware }],
+  plugins: [react(), releaseMarker, { name: 'marketplace-guide', configureServer: guideMiddleware, configurePreviewServer: guideMiddleware }],
   server: {
     // Google checks the browser's exact scheme, host, and port.  Do not let
     // Vite silently select a different port when 5173 is unavailable.
