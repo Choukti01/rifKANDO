@@ -31,6 +31,7 @@
    Match the mask paths to WaveDivider and overlap the solid layer by one pixel. */
 :root {
   --surface-wave-depth: clamp(0.75rem, 1.4vw, 1.2rem);
+  --surface-header-bleed: calc(var(--surface-wave-depth) * 2);
   --surface-wave-top-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V32H0Z'/%3E%3C/svg%3E");
   --surface-wave-bottom-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V0H0Z'/%3E%3C/svg%3E");
   --surface-wave-top-mask: var(--surface-wave-top-shape) top / 100% var(--surface-wave-depth) no-repeat, linear-gradient(#000, #000) bottom / 100% calc(100% - var(--surface-wave-depth) + 1px) no-repeat;
@@ -38,6 +39,27 @@
 }
 
 .app-shell > .app-main { padding-bottom: 0; }
+
+/* The curve can't hide a second edge where a route's own background starts.
+   Paint the actual leading surface up behind the navbar. The transparent
+   border paints its existing background there and offsets the negative
+   margin by the same amount, so headings and controls don't move. */
+.app-shell:not(.app-shell--home) .app-main > .app-page-transition:first-child
+  :where(.services-marketplace-page > .services-marketplace-hero,
+    .contact-page-redesign > .contact-hero, .fees-page > .fees-hero,
+    .help-page > .help-hero, .terms-page > .terms-hero,
+    .privacy-page > .privacy-hero, .seller-guide-page > .seller-guide-hero):first-child,
+.app-shell:not(.app-shell--home) .app-main > .app-page-transition:first-child
+  > :where(div, main, section, article):first-child:not(:where(.service-localized-interface,
+    :has(> :is(.contact-hero, .fees-hero, .help-hero, .terms-hero, .privacy-hero, .seller-guide-hero)))),
+.app-shell:not(.app-shell--home) .app-main > .app-page-transition:first-child
+  > .service-localized-interface > :where(div, main, section, article):first-child:not(.services-marketplace-page),
+.app-main > :is(.marketplace-browsing-notice, .tarifit-preview):first-child {
+  margin-block-start: calc(-1 * var(--surface-header-bleed));
+  border-block-start: var(--surface-header-bleed) solid transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+}
 
 .wave-divider.surface-wave-edge {
   position: absolute;
@@ -57,6 +79,7 @@
 .app-shell > .navbar.navbar-scrolled {
   min-height: var(--navbar-height, 80px);
   background: transparent;
+  border-block-end: 0;
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

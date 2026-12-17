@@ -51,6 +51,63 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('page backgrounds extend beneath the wave instead of restarting as a straight line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+  const pages = [
+    ['/services', '.services-marketplace-hero'],
+    ['/findit', '.findit-page'],
+    ['/courses', '.courses-page'],
+    ['/food-market', '.mida-page'],
+    ['/help', '.help-hero'],
+    ['/contact', '.contact-hero'],
+    ['/pricing', '.fees-hero'],
+    ['/privacy', '.privacy-hero'],
+    ['/terms', '.terms-hero'],
+    ['/seller-guidelines', '.seller-guide-hero'],
+  ];
+  for (const [route, selector] of pages) {
+    await visit(page, route);
+    const surface = page.locator(selector);
+    await expect(surface.getByRole('heading', { level: 1 })).toBeVisible();
+    const { top, border, cutoff } = await surface.evaluate(element => {
+      const main = element.closest('.app-main');
+      return {
+        top: element.getBoundingClientRect().top,
+        border: parseFloat(getComputedStyle(element).borderBlockStartWidth),
+        cutoff: main.getBoundingClientRect().top + parseFloat(getComputedStyle(main).paddingTop),
+      };
+    });
+    expect(border, route).toBeGreaterThanOrEqual(20);
+    expect(Math.abs(top + border - cutoff), route).toBeLessThan(1);
+    expect(top, route).toBeLessThan(cutoff - 20);
+
+    if (route === '/seller-guidelines') {
+      // A dark hero under a light navbar makes the old horizontal edge easy
+      // to detect. Sample the actual pixels, away from text and the wave.
+      const image = await page.screenshot({ clip: { x: 2, y: Math.round(cutoff) - 2, width: 8, height: 5 } });
+      const jump = await page.evaluate(async data => {
+        const png = new Image();
+        png.src = 'data:image/png;base64,' + data;
+        await png.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = png.width;
+        canvas.height = png.height;
+        const context = canvas.getContext('2d');
+        context.drawImage(png, 0, 0);
+        const levels = Array.from({ length: png.height }, (_, y) => {
+          const row = context.getImageData(0, y, png.width, 1).data;
+          let sum = 0;
+          for (let i = 0; i < row.length; i += 4) sum += (row[i] + row[i + 1] + row[i + 2]) / 3;
+          return sum / png.width;
+        });
+        return Math.max(...levels.slice(1).map((level, y) => Math.abs(level - levels[y])));
+      }, image.toString('base64'));
+      expect(jump).toBeLessThan(20);
+    }
+  }
+});
+
 test('clears obsolete localStorage credentials during browser startup', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('token', 'legacy-bearer-token');

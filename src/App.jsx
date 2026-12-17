@@ -158,8 +158,8 @@ function AppContent() {
             <LocalizedBrand><div className={`app-shell${isHomeRoute ? ' app-shell--home' : ''}`} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
               <RouteSeo />
               <Navbar />
-              {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
+                {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
                 <TarifitPreview />
                 <WelcomeGuide />
                 <PageTransition key={transitionKey}>
