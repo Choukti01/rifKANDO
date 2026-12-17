@@ -55,6 +55,9 @@ for (const [locale, label, dir] of [['ar', 'يتطلب إجراءً منك', 'rt
     await expect(page.getByRole('button', { name: new RegExp(label) })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('dir', dir);
     await expect(page.locator('.seller-cod-order')).toHaveCount(2);
+    await expect(page.locator('.navbar .surface-wave-edge--header')).toHaveCount(1);
+    await expect(page.locator('.footer .surface-wave-edge--footer')).toHaveCount(1);
+    await expect(page.locator('.surface-wave-edge')).toHaveCount(2);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

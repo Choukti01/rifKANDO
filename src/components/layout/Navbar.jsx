@@ -8,7 +8,7 @@ import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
 import WaveDivider from '../common/WaveDivider';
 
-const Navbar = ({ curvedEdge = false }) => {
+const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -85,7 +85,7 @@ const Navbar = ({ curvedEdge = false }) => {
   return (
     <>
       <nav className={`navbar ${scrolled ? 'navbar-scrolled' : ''}`}>
-        {curvedEdge && <WaveDivider className="home-wave-edge home-wave-edge--header" />}
+        <WaveDivider className="surface-wave-edge surface-wave-edge--header" />
         <div className="container">
           <div className="navbar-content">
             {/* Brand */}

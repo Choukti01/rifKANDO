@@ -93,7 +93,6 @@ import PageTransition from './components/common/PageTransition'
 import UnderDevelopment from './components/common/UnderDevelopment'
 import MarketplaceBrowsingNotice from './components/common/MarketplaceBrowsingNotice'
 import NotFoundPage from './components/common/NotFoundPage'
-import WaveDivider from './components/common/WaveDivider'
 import RouteSeo from './components/seo/RouteSeo'
 import LocalizedBrand from './components/common/LocalizedBrand'
 import TarifitPreview from './components/common/TarifitPreview'
@@ -129,7 +128,6 @@ function AppContent() {
   const transitionKey = /^\/(login|register)\/?$/i.test(location.pathname) ? 'google-auth' : location.pathname
   const [apiAvailable, setApiAvailable] = useState(null)
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
-  const isWorkspaceRoute = /^\/(?:admin|operations|seller|cart|checkout|orders|findit\/dashboard|service-workroom|login|register)/.test(location.pathname)
   const isHomeRoute = location.pathname === '/'
 
   useEffect(() => {
@@ -159,10 +157,9 @@ function AppContent() {
           <FavoritesProvider>
             <LocalizedBrand><div className={`app-shell${isHomeRoute ? ' app-shell--home' : ''}`} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
               <RouteSeo />
-              <Navbar curvedEdge={isHomeRoute} />
+              <Navbar />
               {apiAvailable === false && <MarketplaceBrowsingNotice onRetry={() => { setApiAvailable(null); setAvailabilityAttempt((attempt) => attempt + 1) }} />}
               <main className="app-main">
-                {!isWorkspaceRoute && !isHomeRoute && <WaveDivider className="app-header-wave" tone="soft" />}
                 <TarifitPreview />
                 <WelcomeGuide />
                 <PageTransition key={transitionKey}>
@@ -368,8 +365,7 @@ function AppContent() {
                     </Suspense>
                 </PageTransition>
               </main>
-              {!isHomeRoute && <WaveDivider className="app-footer-wave" tone="blue" />}
-              <Footer curvedEdge={isHomeRoute} />
+              <Footer />
             </div></LocalizedBrand>
             <Toaster 
               position="top-center"

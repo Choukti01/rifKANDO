@@ -297,7 +297,7 @@ const HomePage = () => {
 
       {/* CTA Section */}
       <section className="cta-section">
-        <WaveDivider className="home-wave-edge home-wave-edge--cta" />
+        <WaveDivider className="surface-wave-edge surface-wave-edge--cta" />
         <div className="container text-center">
           <h2 className="cta-title">{t('home.ready')}</h2>
           <Link to="/choose-seller-type" className="cta-button">{t('home.becomeSeller')}</Link>
@@ -320,7 +320,7 @@ const HomePage = () => {
         .home-page { min-height: calc(100vh - 80px); }
         .home-page > .hero-section { position: relative; isolation: isolate; }
         .hero-section { padding: clamp(4rem, 8vw, 6.25rem) 0; }
-        .home-page > .hero-section::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--home-wave-depth)) 0 0; background: radial-gradient(circle at 18% 18%, rgba(99,184,243,.2), transparent 28rem), linear-gradient(135deg, var(--color-brand-surface) 0%, #ffffff 64%); pointer-events: none; }
+        .home-page > .hero-section::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--surface-wave-depth)) 0 0; background: radial-gradient(circle at 18% 18%, rgba(99,184,243,.2), transparent 28rem), linear-gradient(135deg, var(--color-brand-surface) 0%, #ffffff 64%); pointer-events: none; }
         .hero-content { text-align: center; max-width: 800px; margin: 0 auto; }
         .hero-title { font-size: 3rem; font-weight: 800; margin-bottom: 1rem; }
         .brand-wordmark { color: #111827; letter-spacing: -0.055em; white-space: nowrap; }
@@ -375,7 +375,7 @@ const HomePage = () => {
         .stat-number { font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; }
         .stat-label { font-size: 0.875rem; color: #9ca3af; }
         .home-page > .cta-section { position: relative; isolation: isolate; padding: clamp(3rem, 6vw, 4.5rem) 0; text-align: center; }
-        .home-page > .cta-section::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--home-wave-depth)) 0 0; background: linear-gradient(135deg, var(--color-brand-blue), #9ED8FA); -webkit-mask: var(--home-wave-top-mask); mask: var(--home-wave-top-mask); pointer-events: none; }
+        .home-page > .cta-section::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--surface-wave-depth)) 0 0; background: linear-gradient(135deg, var(--color-brand-blue), #9ED8FA); -webkit-mask: var(--surface-wave-top-mask); mask: var(--surface-wave-top-mask); pointer-events: none; }
         .cta-title { font-size: 2rem; font-weight: 700; margin-bottom: 1rem; color: #1a1a1a; }
         .cta-button { background: var(--color-brand-ink); box-shadow: 0 10px 22px rgba(10,27,53,.2); color: white; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.875rem 2rem; font-size: 1rem; font-weight: 700; border: none; border-radius: 2rem; cursor: pointer; transition: transform 0.2s, background-color .2s, box-shadow .2s; }
         .cta-button:hover { background: var(--color-brand-action-active); box-shadow: 0 14px 28px rgba(10,27,53,.26); transform: translateY(-2px); }

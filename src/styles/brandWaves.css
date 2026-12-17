@@ -1,4 +1,4 @@
-/* rifKANDO wave language: calm separation between broad public surfaces. */
+/* rifKANDO wave language: soft edges between shared layout surfaces. */
 
 .wave-divider {
   display: block;
@@ -27,77 +27,55 @@
 .wave-divider--blue .wave-divider__line { opacity: 0.86; }
 .wave-divider--ink .wave-divider__line { stroke: var(--color-brand-ink); opacity: 0.35; }
 
-.app-header-wave {
-  margin-top: 0;
-  margin-bottom: clamp(0.45rem, 1.15vw, 0.85rem);
-}
-
-.app-footer-wave {
-  position: relative;
-  z-index: 1;
-  margin-top: clamp(1.75rem, 4vw, 3.5rem);
-  margin-bottom: -1px;
-}
-
 /* The curve is the edge of each surface, not a divider in a separate band.
    Match the mask paths to WaveDivider and overlap the solid layer by one pixel. */
 :root {
-  --home-wave-depth: clamp(0.75rem, 1.4vw, 1.2rem);
-  --home-wave-top-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V32H0Z'/%3E%3C/svg%3E");
-  --home-wave-bottom-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V0H0Z'/%3E%3C/svg%3E");
-  --home-wave-top-mask: var(--home-wave-top-shape) top / 100% var(--home-wave-depth) no-repeat, linear-gradient(#000, #000) bottom / 100% calc(100% - var(--home-wave-depth) + 1px) no-repeat;
-  --home-wave-bottom-mask: var(--home-wave-bottom-shape) bottom / 100% var(--home-wave-depth) no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - var(--home-wave-depth) + 1px) no-repeat;
+  --surface-wave-depth: clamp(0.75rem, 1.4vw, 1.2rem);
+  --surface-wave-top-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V32H0Z'/%3E%3C/svg%3E");
+  --surface-wave-bottom-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 32' preserveAspectRatio='none'%3E%3Cpath d='M0 16C175 4 344 4 512 16C680 28 849 28 1018 16C1185 4 1325 5 1440 14V0H0Z'/%3E%3C/svg%3E");
+  --surface-wave-top-mask: var(--surface-wave-top-shape) top / 100% var(--surface-wave-depth) no-repeat, linear-gradient(#000, #000) bottom / 100% calc(100% - var(--surface-wave-depth) + 1px) no-repeat;
+  --surface-wave-bottom-mask: var(--surface-wave-bottom-shape) bottom / 100% var(--surface-wave-depth) no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - var(--surface-wave-depth) + 1px) no-repeat;
 }
 
-.app-shell--home > .app-main { padding-bottom: 0; }
+.app-shell > .app-main { padding-bottom: 0; }
 
-.home-wave-edge {
+.wave-divider.surface-wave-edge {
   position: absolute;
   inset-inline: 0;
   z-index: 1;
-  height: var(--home-wave-depth);
+  height: var(--surface-wave-depth);
 }
 
-.home-wave-edge .wave-divider__line { stroke-width: 1.5; }
-.home-wave-edge--header { top: 100%; }
-.home-wave-edge--cta { bottom: 100%; }
-.home-wave-edge--footer { top: 0; }
-.home-wave-edge--footer .wave-divider__line { opacity: 0.65; }
+.surface-wave-edge .wave-divider__line { stroke-width: 1.5; }
+.surface-wave-edge--header { top: 100%; }
+.surface-wave-edge--cta { bottom: 100%; }
+.surface-wave-edge--footer { top: 0; }
+.surface-wave-edge--footer .wave-divider__line { opacity: 0.65; }
 
 /* Mask only the glass surface; menus and focus rings must not be clipped. */
-.app-shell--home .navbar,
-.app-shell--home .navbar.navbar-scrolled {
+.app-shell > .navbar,
+.app-shell > .navbar.navbar-scrolled {
+  min-height: var(--navbar-height, 80px);
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-.app-shell--home .navbar::before {
+.app-shell > .navbar::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 0 calc(-1 * var(--home-wave-depth));
+  inset: 0 0 calc(-1 * var(--surface-wave-depth));
   pointer-events: none;
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
-  -webkit-mask: var(--home-wave-bottom-mask);
-  mask: var(--home-wave-bottom-mask);
+  -webkit-mask: var(--surface-wave-bottom-mask);
+  mask: var(--surface-wave-bottom-mask);
 }
 
-.app-shell--home .navbar.navbar-scrolled::before { background: var(--glass-bg-scrolled); }
-
-@media (max-width: 640px) {
-  .wave-divider { height: 0.7rem; }
-
-  .app-header-wave {
-    margin-top: 0;
-    margin-bottom: 0.35rem;
-  }
-
-  .app-footer-wave { margin-top: 1.5rem; }
-}
+.app-shell > .navbar.navbar-scrolled::before { background: var(--glass-bg-scrolled); }
 
 @media (prefers-reduced-motion: reduce) {
   .wave-divider__line { transition: none; }

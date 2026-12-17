@@ -22,6 +22,20 @@ const visit = async (page, path) => {
   expect(response).not.toBeNull();
 };
 
+async function expectSharedWaveEdges(page, { home = false } = {}) {
+  await expect(page.locator('.surface-wave-edge')).toHaveCount(home ? 3 : 2);
+  await expect(page.locator('.app-header-wave, .app-footer-wave')).toHaveCount(0);
+  for (const [surface, edge] of [['.navbar', 'header'], ['.footer', 'footer']]) {
+    const element = page.locator(surface);
+    const wave = element.locator('.surface-wave-edge--' + edge);
+    await expect(wave).toHaveAttribute('aria-hidden', 'true');
+    await expect(wave).toHaveCSS('pointer-events', 'none');
+    expect(await element.evaluate(node => getComputedStyle(node, '::before').getPropertyValue('mask-image'))).toContain('data:image/svg+xml');
+    const [bounds, waveBounds] = await Promise.all([element.boundingBox(), wave.boundingBox()]);
+    expect(Math.abs(waveBounds.y - (edge === 'header' ? bounds.y + bounds.height : bounds.y))).toBeLessThan(1);
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\/(?:accounts\.google\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//, (route) => route.abort());
   await page.route('**/health', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' }) }));
@@ -87,14 +101,8 @@ for (const [locale, width, height] of [['en', 360, 780], ['ar', 390, 844], ['fr'
     await expect(page.locator('.home-findit-link')).toHaveAttribute('href', '/findit');
     await expect(page.locator('.home-page .featured-grid .card')).toBeVisible();
     await assertFits();
-    await expect(page.locator('.home-wave-edge')).toHaveCount(3);
-    await expect(page.locator('.app-header-wave, .app-footer-wave')).toHaveCount(0);
-    for (const surface of ['.navbar', '.home-page .cta-section', '.footer']) {
-      await expect(page.locator(surface).locator('.home-wave-edge')).toHaveAttribute('aria-hidden', 'true');
-      expect(await page.locator(surface).evaluate(element =>
-        getComputedStyle(element, '::before').getPropertyValue('mask-image'),
-      )).toContain('data:image/svg+xml');
-    }
+    await expectSharedWaveEdges(page, { home: true });
+    await expect(page.locator('.home-page .cta-section .surface-wave-edge--cta')).toHaveAttribute('aria-hidden', 'true');
     if (width < 640) {
       const menu = page.locator('.mobile-menu-btn');
       await menu.click();
@@ -104,7 +112,7 @@ for (const [locale, width, height] of [['en', 360, 780], ['ar', 390, 844], ['fr'
     }
 
     await visit(page, '/products');
-    await expect(page.locator('.home-wave-edge')).toHaveCount(0);
+    await expectSharedWaveEdges(page);
     const card = page.locator('.product-card').first();
     await expect(card).toBeVisible();
     await expect(card.locator('.old-price')).toHaveCount(0);
@@ -139,6 +147,7 @@ for (const [locale, width, height] of [['en', 360, 780], ['ar', 390, 844], ['fr'
       await visit(page, path);
       await expect(page.locator(`${section} h1`)).toBeVisible();
       await assertFits();
+      await expectSharedWaveEdges(page);
     }
   });
 }
