@@ -156,6 +156,32 @@ Then create repository variables:
 Run **PostgreSQL backup to private R2** manually once and confirm its log says
 `postgres_r2_backup_complete`. Only then will the daily 02:30 UTC schedule run.
 
+### Recovery drill results — December 2026
+
+- **Production snapshot:** Restored the December 16 private R2 archive into
+  a fresh, isolated PostgreSQL 18.7 database, matching the source server.
+  Verified the archive SHA-256 matched the earlier drill and restored it
+  without editing the archive or schema. Read-only checks found no broken
+  order or reconciliation links, invalid quantities, negative stock, or
+  mismatched payment splits in the recovered records.
+- **Populated workflow:** In a separate PostgreSQL 18.6 source and restore
+  pair, accepted a linked FINDiT offer to reserve the last unit. After
+  backup and restore, the order, reservation, COD state, service payout,
+  course transfer, and wallet ledger entry matched the source. Retrying
+  checkout returned the existing order. Cancelling through the authenticated
+  API restored exactly one unit; repeating cancellation restored none.
+  The financial fixtures and source database were unchanged.
+- **Scope:** The production archive did not contain active reservations or
+  populated FINDiT, course transfer, or wallet ledger records; those cases
+  were proven with synthetic records. This did not test media recovery,
+  Neon point-in-time restore, or recovery time under production load. No
+  production state changed, and temporary databases and backup copies were
+  removed.
+
+For future drills, match the target PostgreSQL server version to the source
+before restoring. The first attempt to load the 18.7 archive on 18.6 rejected
+internal column-version metadata; the matching server restored it unchanged.
+
 ## Incident response
 
 1. Check `/health`, `/ready`, and `/ready/storage`.
