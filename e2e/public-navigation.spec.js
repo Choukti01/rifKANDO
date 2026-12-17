@@ -51,6 +51,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('signed-in laptop homepage keeps the name inside the account menu', async ({ page }) => {
+  const name = 'AVeryLongUnbrokenFirstNameForTheLaptopNavigation Test';
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.route('**/api/auth/session', route => route.fulfill({ json: {
+    authenticated: true, csrfToken: 'test-only', user: { id: 17, name, email: 'buyer@example.test', role: 'buyer' },
+  } }));
+  await visit(page, '/');
+  const trigger = page.locator('.desktop-profile-dropdown .profile-btn');
+  await expect(trigger).toBeVisible();
+  await expect(trigger.locator('.user-name')).toHaveCount(0);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.desktop-profile-dropdown .dropdown-name')).toHaveText(name);
+});
+
 test('page backgrounds extend beneath the wave instead of restarting as a straight line', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });

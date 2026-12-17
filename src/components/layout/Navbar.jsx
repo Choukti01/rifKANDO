@@ -8,7 +8,7 @@ import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
 import WaveDivider from '../common/WaveDivider';
 
-const Navbar = () => {
+const Navbar = ({ showAccountName = true }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -132,7 +132,7 @@ const Navbar = () => {
               <div className="profile-dropdown desktop-profile-dropdown" ref={dropdownRef}>
                 <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="nav-icon profile-btn" aria-label={t('common.accountMenu')} aria-expanded={isProfileOpen} aria-haspopup="menu">
                   <UserIcon className="icon" />
-                  {isAuthenticated && user && <span className="user-name">{user.name?.split(' ')[0]}</span>}
+                  {showAccountName && isAuthenticated && user && <span className="user-name">{user.name?.split(' ')[0]}</span>}
                   <ChevronDownIcon className="chevron-icon" />
                 </button>
                 {isProfileOpen && (
@@ -673,6 +673,15 @@ const Navbar = () => {
             display: inline;
           }
         }
+
+        @media (min-width: 1100px) and (max-width: 1279px) {
+          .app-shell--home .navbar-content { gap: 0.65rem; }
+          .app-shell--home .nav-links-desktop { gap: 0.85rem; }
+          .app-shell--home .nav-icons { gap: 0.85rem; }
+          .app-shell--home .search-form-desktop { min-width: 6.5rem; }
+        }
+
+        .app-shell--home .dropdown-name { overflow-wrap: anywhere; }
 
         @media (min-width: 1280px) {
           .search-form-desktop {
