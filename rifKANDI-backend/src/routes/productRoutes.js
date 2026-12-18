@@ -271,6 +271,9 @@ const createProductRoutes = ({
 
         const total = countResult.total;
         const totalPages = Math.ceil(total / limit);
+        if (req.query.view === 'count') {
+          return res.json({ success: true, pagination: { page, limit, total, totalPages } });
+        }
         db.all(
           `SELECT p.*, u.name as seller_name, u.id as seller_id,
                   u.created_at AS seller_since,

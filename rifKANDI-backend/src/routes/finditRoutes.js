@@ -6,6 +6,7 @@ const WalletService = require('../services/walletService');
 const { calculateCommissionMinor } = require('../services/commissionPolicyService');
 const { all, get, run } = require('../services/bookingProtocolService');
 const { createPaginationMetadata, getPagination } = require('../utils/pagination');
+const { withCatalogMedia } = require('../utils/catalogMedia');
 const { buildSearchFilter, buildCityFilter } = require('../utils/catalogSearch');
 
 // FINDit requests stay open until their buyer cancels one or accepts an offer.
@@ -210,11 +211,15 @@ const createFindItRoutes = ({
         `SELECT COUNT(*) AS total FROM findit_requests r WHERE ${whereClause}`,
         params,
       );
+      if (req.query.view === 'count') {
+        res.set('Cache-Control', 'private, max-age=30');
+        return res.json({ success: true, pagination: createPaginationMetadata(page, limit, count?.total || 0) });
+      }
       const requests = await all(db, `${requestSelect}
         WHERE ${whereClause}
         ${orderBy}, r.id DESC
         LIMIT ? OFFSET ?`, [...params, limit, offset]);
-      const results = await Promise.all(requests.map((request) => attachMedia(db, request)));
+      const results = await withCatalogMedia(db, 'findit', requests);
       res.set('Cache-Control', 'private, max-age=30');
       return res.json({
         success: true,

@@ -7,6 +7,7 @@ import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 
 import HomePage from './pages/home/HomePage'
+import { watchAvailability } from './services/availability'
 const GoogleAuthLayout = lazy(() => import('./pages/auth/GoogleAuthLayout'))
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
@@ -130,25 +131,7 @@ function AppContent() {
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const isHomeRoute = location.pathname === '/'
 
-  useEffect(() => {
-    let active = true
-    const checkAvailability = async () => {
-      try {
-        const response = await fetch(`${API_ORIGIN}/health`, {
-          cache: 'no-store',
-          // A tunnel or serverless database can take longer than five seconds
-          // to wake up. Avoid showing a false outage while the API is healthy.
-          signal: AbortSignal.timeout(12_000),
-        })
-        if (active) setApiAvailable(response.ok)
-      } catch {
-        if (active) setApiAvailable(false)
-      }
-    }
-    checkAvailability()
-    const timer = window.setInterval(checkAvailability, 15_000)
-    return () => { active = false; window.clearInterval(timer) }
-  }, [availabilityAttempt])
+  useEffect(() => watchAvailability(`${API_ORIGIN}/health`, setApiAvailable), [availabilityAttempt])
 
   return (
       <AuthProvider>

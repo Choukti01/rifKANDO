@@ -16,6 +16,22 @@ describe('homepage course category', () => {
     getServices.mockResolvedValue({ data: { services: [], pagination: { total: 0 } } });
   });
 
+  it('renders featured items without waiting for slow counts and requests only what is displayed', async () => {
+    getCourses.mockReturnValue(new Promise(() => {}));
+    getProducts.mockResolvedValueOnce({ data: {
+      products: [{ id: 1, title: 'Fresh listing', price: 20, media: [] }], pagination: { total: 25 },
+    } });
+    getServices.mockResolvedValue({ data: { pagination: { total: 9 } } });
+    render(<MemoryRouter><HomePage /></MemoryRouter>);
+    expect(await screen.findByText('Fresh listing')).toBeVisible();
+    expect(await screen.findByText('9 availability.items')).toBeVisible();
+    expect(getProducts).toHaveBeenCalledWith({ limit: 8 });
+    expect(getProducts).toHaveBeenCalledWith({ section: 'mida', limit: 1, view: 'count' });
+    for (const call of [getServices, getCourses, getFinditRequests]) {
+      expect(call).toHaveBeenCalledWith({ limit: 1, view: 'count' });
+    }
+  });
+
   it('renders the real course count without crashing', async () => {
     getCourses.mockResolvedValue({ data: { courses: [], pagination: { total: 7 } } });
     render(<MemoryRouter><HomePage /></MemoryRouter>);

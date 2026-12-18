@@ -1077,6 +1077,7 @@ const validateProductQuery = validate((req) => {
     query: {
       page: parseQueryInteger('page', 1, 1, 100_000),
       limit: parseQueryInteger('limit', 20, 1, 100),
+      view: query.view === 'count' ? 'count' : undefined,
       search: optionalText(query.search, 'query.search', 120),
       category: optionalText(query.category, 'query.category', 64),
       city: optionalText(query.city, 'query.city', 100),
@@ -1105,6 +1106,7 @@ const validateFinditCatalogQuery = validate((req) => {
     query: {
       page: parseQueryInteger('page', 1, 1, 100_000),
       limit: parseQueryInteger('limit', 24, 1, 100),
+      view: query.view === 'count' ? 'count' : undefined,
       search: optionalText(query.search, 'query.search', 120),
       category: optionalText(query.category, 'query.category', 64),
       city: optionalText(query.city, 'query.city', 100),

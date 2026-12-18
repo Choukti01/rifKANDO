@@ -1,6 +1,8 @@
+import { guidePaths } from './guidePaths.js';
+
 export const marketplaceGuides = {
   en: {
-    path: '/en/marketplace-guide',
+    path: guidePaths.en,
     language: 'English',
     title: 'Moroccan Marketplace Guide | Buy, Sell and Learn | rifKANDO',
     description: 'See how rifKANDO works in Morocco: buy and sell products, find local food, hire professionals, take courses and ask sellers to find an item.',
@@ -22,7 +24,7 @@ export const marketplaceGuides = {
     help: ['Seller guidelines', 'Fees & pricing', 'Help center'],
   },
   fr: {
-    path: '/fr/guide-marketplace',
+    path: guidePaths.fr,
     language: 'Français',
     title: 'Marketplace marocaine : guide pour acheter et vendre | rifKANDO',
     description: 'Découvrez la marketplace rifKANDO au Maroc : produits neufs et d’occasion, alimentation locale, prestations, cours et demandes FINDit.',
@@ -44,7 +46,7 @@ export const marketplaceGuides = {
     help: ['Guide vendeur', 'Frais et tarifs', 'Centre d’aide'],
   },
   ar: {
-    path: '/ar/marketplace-guide',
+    path: guidePaths.ar,
     language: 'العربية',
     title: 'دليل السوق الإلكتروني المغربي للبيع والشراء | rifKANDO',
     description: 'تعرّف إلى ريفكاندو في المغرب: منتجات جديدة ومستعملة، مأكولات محلية، خدمات مهنية، دورات تعليمية، وطلبات جدها.',

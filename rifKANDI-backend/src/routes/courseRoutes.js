@@ -1,4 +1,5 @@
 const express = require('express');
+const { withCatalogMedia } = require('../utils/catalogMedia');
 const { createPaginationMetadata, getPagination } = require('../utils/pagination');
 
 // Only explicitly marked previews may reveal their video or lesson content.
@@ -74,6 +75,10 @@ router.get('/courses', (req, res) => {
     }
 
     const pagination = createPaginationMetadata(page, limit, countRow?.total || 0);
+    if (req.query.view === 'count') {
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      return res.json({ success: true, pagination });
+    }
     const sendCourses = (courses) => {
       res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return res.json({ success: true, courses, pagination });
@@ -93,14 +98,7 @@ router.get('/courses', (req, res) => {
       }
       if (!rows.length) return sendCourses([]);
 
-      let completed = 0;
-      rows.forEach((course) => {
-        db.all(`SELECT * FROM course_media WHERE course_id = ? ORDER BY display_order, id`, [course.id], (mediaError, media) => {
-          if (!mediaError) course.media = media || [];
-          completed++;
-          if (completed === rows.length) sendCourses(rows);
-        });
-      });
+      return withCatalogMedia(db, 'courses', rows).then(sendCourses, () => sendCourses(rows));
     });
   });
 });

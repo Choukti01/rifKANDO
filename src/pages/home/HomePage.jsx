@@ -9,88 +9,65 @@ import ServiceUnavailableState from '../../components/common/ServiceUnavailableS
 import WaveDivider from '../../components/common/WaveDivider';
 import { useTranslation } from 'react-i18next';
 import { useMidaI18n } from '../../i18n/midaI18n';
-import { guideForLanguage } from '../../components/seo/marketplaceGuideCopy';
+import { guidePaths } from '../../components/seo/guidePaths';
 
 const ACTIVE_MARKETPLACE_SECTIONS = Object.freeze(['products', 'findit', 'services', 'courses', 'mida']);
 
 const HomePage = () => {
   const { t, i18n = {} } = useTranslation();
   const { mida, nameLanguage } = useMidaI18n();
-  const [featuredItems, setFeaturedItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [galleryItem, setGalleryItem] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [productDataAvailable, setProductDataAvailable] = useState(true);
-  const [finditDataAvailable, setFinditDataAvailable] = useState(true);
-  const [serviceDataAvailable, setServiceDataAvailable] = useState(true);
-  const [courseDataAvailable, setCourseDataAvailable] = useState(true);
-  const [midaDataAvailable, setMidaDataAvailable] = useState(true);
-  const [stats, setStats] = useState({
-    productsCount: 0,
-    finditRequestsCount: 0,
-    servicesCount: 0,
-    coursesCount: 0,
-    midaCount: 0,
-  });
+  const [sections, setSections] = useState({});
+  // Undefined means pending, null means unavailable. A zero count is valid.
+  const loading = sections.products === undefined;
+  const featuredItems = sections.products?.items ?? [];
+  const productDataAvailable = sections.products !== null;
+  const finditDataAvailable = sections.findit !== null;
+  const serviceDataAvailable = sections.services !== null;
+  const courseDataAvailable = sections.courses !== null;
+  const midaDataAvailable = sections.mida !== null;
+  const stats = {
+    productsCount: sections.products?.total ?? 0,
+    finditRequestsCount: sections.findit?.total ?? 0,
+    servicesCount: sections.services?.total ?? 0,
+    coursesCount: sections.courses?.total ?? 0,
+    midaCount: sections.mida?.total ?? 0,
+  };
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
-  const guide = guideForLanguage(selectedLanguage);
+  const languageCode = selectedLanguage.split('-')[0];
+  const guidePath = Object.hasOwn(guidePaths, languageCode) ? guidePaths[languageCode] : guidePaths.en;
   const countLocale = selectedLanguage.startsWith('ar') ? 'ar-MA' : selectedLanguage.startsWith('fr') ? 'fr-MA' : 'en-MA';
 
   useEffect(() => {
     let isCurrent = true;
 
-    const loadHomeData = async () => {
-      setLoading(true);
-      const [productsResult, finditResult, serviceResult, coursesResult, midaResult] = await Promise.allSettled([
-        getProducts(),
-        getFinditRequests({ limit: 1 }),
-        getServices({ limit: 1 }),
-        getCourses({ limit: 1 }),
-        getProducts({ section: 'mida', limit: 1 }),
-      ]);
-
-      if (!isCurrent) return;
-
-      const productDataLoaded = productsResult.status === 'fulfilled';
-      const finditDataLoaded = finditResult.status === 'fulfilled';
-      const serviceDataLoaded = serviceResult.status === 'fulfilled';
-      const courseDataLoaded = coursesResult.status === 'fulfilled';
-      const midaDataLoaded = midaResult.status === 'fulfilled';
-      const products = productDataLoaded ? productsResult.value.data.products || [] : [];
-      const productsTotal = productDataLoaded
-        ? Number(productsResult.value.data.pagination?.total ?? products.length)
-        : 0;
-      const finditTotal = finditDataLoaded
-        ? Number(finditResult.value.data.pagination?.total || finditResult.value.data.requests?.length || 0)
-        : 0;
-      const servicesTotal = serviceDataLoaded
-        ? Number(serviceResult.value.data.pagination?.total || serviceResult.value.data.services?.length || 0)
-        : 0;
-      const coursesTotal = courseDataLoaded
-        ? Number(coursesResult.value.data.pagination?.total ?? coursesResult.value.data.courses?.length ?? 0)
-        : 0;
-      const midaTotal = midaDataLoaded ? Number(midaResult.value.data.pagination?.total ?? midaResult.value.data.products?.length ?? 0) : 0;
-
-      setProductDataAvailable(productDataLoaded);
-      setFinditDataAvailable(finditDataLoaded);
-      setServiceDataAvailable(serviceDataLoaded);
-      setCourseDataAvailable(courseDataLoaded);
-      setMidaDataAvailable(midaDataLoaded);
-      setStats({
-        productsCount: productsTotal,
-        finditRequestsCount: finditTotal,
-        servicesCount: servicesTotal,
-        coursesCount: coursesTotal,
-        midaCount: midaTotal,
-      });
-
-      setFeaturedItems([
-        ...products.slice(0, 8).map(item => ({ ...item, type: 'product' })),
-      ]);
-      setLoading(false);
+    setSections({});
+    const load = async (section, request, collection = section) => {
+      let result = null;
+      try {
+        const { data } = await request;
+        const rows = data[collection];
+        const total = Number(data.pagination?.total ?? rows?.length);
+        if (Number.isSafeInteger(total) && total >= 0) {
+          if (section !== 'products') result = { total };
+          else if (Array.isArray(rows)) {
+            result = { total, items: rows.slice(0, 8).map(item => ({ ...item, type: 'product' })) };
+          }
+        }
+      } catch {
+        // Only mark this section unavailable; keep the rest interactive.
+      }
+      if (isCurrent) setSections(previous => ({ ...previous, [section]: result }));
     };
 
-    void loadHomeData();
+    // limit keeps responses small during rollout if an older API ignores view.
+    const count = { view: 'count', limit: 1 };
+    void load('products', getProducts({ limit: 8 }));
+    void load('findit', getFinditRequests(count), 'requests');
+    void load('services', getServices(count));
+    void load('courses', getCourses(count));
+    void load('mida', getProducts({ ...count, section: 'mida' }), 'products');
 
     return () => {
       isCurrent = false;
@@ -159,14 +136,14 @@ const HomePage = () => {
             <Link to="/findit" className="home-findit-link">
               <MagnifyingGlassIcon aria-hidden="true" /> {t('home.tryFindit')}
             </Link>
-            <p><a href={guide.path} lang={guide.path.split('/')[1]} className="home-guide-link">
-              {guide.path.startsWith('/fr/') ? 'Comment fonctionne rifKANDO ?' : guide.path.startsWith('/ar/') ? 'كيف يعمل ريفكاندو؟' : 'How does rifKANDO work?'}
+            <p><a href={guidePath} lang={guidePath.split('/')[1]} className="home-guide-link">
+              {guidePath.startsWith('/fr/') ? 'Comment fonctionne rifKANDO ?' : guidePath.startsWith('/ar/') ? 'كيف يعمل ريفكاندو؟' : 'How does rifKANDO work?'}
             </a></p>
           </div>
         </div>
       </section>
 
-      {!loading && hasUnavailableLiveData && (
+      {hasUnavailableLiveData && (
         <section className="section home-service-status">
           <div className="container"><ServiceUnavailableState compact onRetry={retryHomeData} /></div>
         </section>
@@ -188,7 +165,7 @@ const HomePage = () => {
                   </div>
                   <h3 className="category-name" lang={cat.lang}>{cat.name}</h3>
                   <p className={`category-count ${cat.underDevelopment ? 'category-count-coming' : ''}`}>
-                    {loading || (cat.available && cat.count === 0) ? t('home.exploreSection') : cat.underDevelopment ? t('launch.shortLabel') : cat.available === false || !Number.isFinite(cat.count) ? t('availability.liveData') : `${cat.count.toLocaleString(countLocale)} ${cat.countLabel || (cat.count === 1 ? t('availability.item') : t('availability.items'))}`}
+                    {cat.available && cat.count === 0 ? t('home.exploreSection') : cat.underDevelopment ? t('launch.shortLabel') : cat.available === false || !Number.isFinite(cat.count) ? t('availability.liveData') : `${cat.count.toLocaleString(countLocale)} ${cat.countLabel || (cat.count === 1 ? t('availability.item') : t('availability.items'))}`}
                   </p>
                 </Link>
               )
@@ -272,7 +249,7 @@ const HomePage = () => {
       </section>}
 
       {/* Stats Section */}
-      {!loading && <section className="stats-section">
+      {!loading && sections.findit !== undefined && <section className="stats-section">
         <div className="container">
           <div className="stats-grid">
             <div className="stat-item">

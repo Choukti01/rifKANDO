@@ -63,6 +63,7 @@ const requestNumber = () => {
   return `SRV-${stamp}-${crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`;
 };
 
+const { withCatalogMedia } = require('../utils/catalogMedia');
 const attachMedia = async (db, service) => ({
   ...service,
   media: await all(db,
@@ -413,6 +414,10 @@ const createServiceRoutes = ({
         JOIN users u ON u.id = s.provider_id
         LEFT JOIN service_provider_profiles p ON p.user_id = s.provider_id
         WHERE ${filterSql}`, params);
+      if (req.query.view === 'count') {
+        res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+        return res.json({ success: true, pagination: createPaginationMetadata(page, limit, Number(total?.total || 0)) });
+      }
       const rows = await all(db, `
         SELECT s.*, u.name AS provider_name, u.city AS provider_city, u.country AS provider_country,
           u."profilePicture" AS provider_picture, p.headline AS provider_headline, p.availability AS provider_availability,
@@ -422,7 +427,7 @@ const createServiceRoutes = ({
         WHERE ${filterSql}
         ORDER BY ${orderBy} LIMIT ? OFFSET ?
       `, [...params, limit, offset]);
-      const services = await Promise.all(rows.map((service) => attachMedia(db, service)));
+      const services = await withCatalogMedia(db, 'services', rows);
       res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return res.json({ success: true, services: services.map(publicService), pagination: createPaginationMetadata(page, limit, Number(total?.total || 0)), filters: discovery });
     } catch (error) { return next(error); }
