@@ -386,6 +386,29 @@ test('public contact and legal pages use the rifKANDO mailbox', async ({ page })
   }
 });
 
+test('Trust Center explains the five sections and switches to French and Arabic on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await visit(page, '/');
+  await page.locator('footer').getByRole('link', { name: 'Trust Center' }).click();
+  await expect(page).toHaveURL(/\/trust$/);
+  const center = page.locator('.trust-center');
+  await expect(center.getByRole('heading', { name: 'Trust Center', exact: true })).toBeVisible();
+  await expect(center).toContainText(/does not mean rifKANDO checked the seller’s identity/);
+  await expect(center.locator('h3 > a')).toHaveCount(5);
+  for (const path of ['products', 'food-market', 'findit', 'services', 'courses', 'contact', 'seller-guidelines']) {
+    await expect(center.locator(`a[href="/${path}"]`)).toHaveCount(1);
+  }
+  const languages = page.locator('.mobile-language-trigger');
+  await languages.click();
+  await page.getByRole('button', { name: 'Français', exact: true }).click();
+  await expect(center.getByRole('heading', { name: 'Centre de confiance', exact: true })).toBeVisible();
+  await languages.click();
+  await page.getByRole('button', { name: 'العربية', exact: true }).click();
+  await expect(center).toHaveAttribute('dir', 'rtl');
+  await expect(center.getByRole('heading', { name: 'مركز الثقة', exact: true })).toBeVisible();
+  expect(await center.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
 test('Help Center answers in three languages and keeps private questions off the network', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   const privateMarker = 'local-only-776512';

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { StarIcon, UserGroupIcon, ClockIcon, AcademicCapIcon, CheckBadgeIcon, PlayIcon } from '@heroicons/react/24/outline';
 import api, { getCourse } from '../../services/api';
@@ -105,6 +106,7 @@ const CourseDetailsPage = () => {
         <div className="course-grid">
           <div className="course-main">
             <h1>{course.title}</h1>
+            <DiscoveryLink item={course} section="courses" />
             <div className="course-meta">
               <div className="course-rating"><StarIcon className="star-icon" /><span>{course.rating || 0}</span><span className="review-count">({t('courseMarketplace.details.reviews', { count: course.reviews_count || 0 })})</span></div>
               <div className="course-students"><UserGroupIcon className="meta-icon" /><span>{t('courseMarketplace.details.students', { count: course.students_count || 0 })}</span></div>

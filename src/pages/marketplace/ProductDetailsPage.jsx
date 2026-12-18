@@ -11,6 +11,7 @@ import MediaGallery from '../../components/MediaGallery';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import OnDemandVideo from '../../components/common/OnDemandVideo';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
+import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { getImageUrl } from '../../utils/imageUtils';
 import SeoHead from '../../components/seo/SeoHead';
 import { SEO_ORIGIN as seoOrigin } from '../../components/seo/seoConfig';
@@ -634,6 +635,7 @@ const ProductDetails = ({ id }) => {
           </div>
         </div>
 
+        <p><DiscoveryLink item={product} section={product.marketplace_section === 'mida' ? 'food' : 'products'} /></p>
         {relatedProducts.length > 0 && (
           <section className="related-products" aria-labelledby="related-products-heading">
             <div className="related-products-heading">

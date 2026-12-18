@@ -1,8 +1,10 @@
 import { ShieldCheckIcon, SparklesIcon, StarIcon, TruckIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { getTrustCenterLanguage, getTrustCenterTitle } from '../../i18n/trustCenterLabels';
 
 const SellerTrustSummary = ({ trust, compact = false }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!trust) return null;
 
   const deliveredOrders = Number(trust.deliveredOrders || 0);
@@ -27,6 +29,11 @@ const SellerTrustSummary = ({ trust, compact = false }) => {
         <span className="seller-trust-stat" title={t('sellerTrust.reviews', { count: reviewCount })}>
           <StarIcon aria-hidden="true" /> {averageRating.toFixed(1)} · {t('sellerTrust.reviews', { count: reviewCount })}
         </span>
+      )}
+      {!compact && (
+        <Link to="/trust" className="seller-trust-stat" lang={getTrustCenterLanguage(i18n?.language)}>
+          {getTrustCenterTitle(i18n?.language)}
+        </Link>
       )}
     </div>
   );

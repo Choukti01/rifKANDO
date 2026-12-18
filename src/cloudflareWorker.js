@@ -8,7 +8,7 @@ const SERVICE_WORKER_RECOVERY_COOKIE = 'rifkando_sw_recovery=1';
 
 const PRIVATE_PATH_PREFIXES = [
   '/admin', '/cart', '/checkout', '/favorites', '/findit/dashboard', '/login',
-  '/messages', '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings',
+  '/messages', '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings', '/discover',
 ];
 
 const normalisePath = (path = '/') => (path === '/' ? '/' : path.replace(/\/+$/, ''));

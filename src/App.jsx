@@ -77,6 +77,8 @@ const SellerOffers = lazy(() => import('./pages/seller/dashboard/Offers'))
 const SellerGuidelines = lazy(() => import('./pages/seller/SellerGuidelines'))
 const PricingPage = lazy(() => import('./pages/PricingPage'))
 const HelpCenter = lazy(() => import('./pages/HelpCenter'))
+const TrustCenter = lazy(() => import('./pages/TrustCenter'))
+const DiscoverPage = lazy(() => import('./pages/DiscoverPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
@@ -230,6 +232,8 @@ function AppContent() {
                   <Route path="/seller-guidelines" element={<SellerGuidelines />} />
                   <Route path="/pricing" element={<PricingPage />} />
                   <Route path="/help" element={<HelpCenter />} />
+                  <Route path="/trust" element={<TrustCenter />} />
+                  <Route path="/discover" element={<DiscoverPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/privacy" element={<PrivacyPage />} />

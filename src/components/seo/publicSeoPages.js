@@ -38,6 +38,7 @@ const publicSeoPages = {
   '/seller-guidelines': { title: 'Seller Guidelines | rifKANDO', description: 'Learn rifKANDO seller standards, product rules, COD fulfilment expectations, and marketplace fees.' },
   '/pricing': { title: 'Seller Fees and Pricing | rifKANDO', description: 'Understand rifKANDO marketplace fees for sellers.' },
   '/help': { title: 'Help Center | rifKANDO', description: 'Find answers about buying, selling, COD delivery, and FINDit on rifKANDO.' },
+  '/trust': { title: 'Trust Center | rifKANDO', description: 'Understand rifKANDO seller reputation, delivered-order reviews, payments, and how to report a concern.' },
   '/contact': { title: 'Contact rifKANDO Support', description: 'Contact rifKANDO for marketplace, seller, buyer, or COD support.' },
   '/terms': { title: 'Terms of Service | rifKANDO', description: 'Read the rifKANDO terms of service for buyers, sellers, and marketplace use.' },
   '/privacy': { title: 'Privacy Policy | rifKANDO', description: 'Read how rifKANDO handles privacy, account information, and marketplace data.' },

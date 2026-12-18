@@ -5,7 +5,7 @@ import { getStaticSeoPage } from './publicSeoPages';
 
 const privatePrefixes = [
   '/admin', '/cart', '/checkout', '/findit/dashboard', '/login', '/messages',
-  '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings', '/favorites',
+  '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings', '/favorites', '/discover',
 ];
 
 const RouteSeo = () => {

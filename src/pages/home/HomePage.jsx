@@ -7,6 +7,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import WaveDivider from '../../components/common/WaveDivider';
+import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { useTranslation } from 'react-i18next';
 import { useMidaI18n } from '../../i18n/midaI18n';
 import { guidePaths } from '../../components/seo/guidePaths';
@@ -139,6 +140,7 @@ const HomePage = () => {
             <p><a href={guidePath} lang={guidePath.split('/')[1]} className="home-guide-link">
               {guidePath.startsWith('/fr/') ? 'Comment fonctionne rifKANDO ?' : guidePath.startsWith('/ar/') ? 'كيف يعمل ريفكاندو؟' : 'How does rifKANDO work?'}
             </a></p>
+            <p><DiscoveryLink className="home-guide-link" /></p>
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BriefcaseIcon, CheckBadgeIcon, ClockIcon, GlobeAltIcon, StarIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
@@ -77,6 +78,7 @@ const ServiceDetailsPage = () => {
       <div className="service-detail-layout">
         <section className="service-detail-main">
           <div className="service-detail-intro"><span className="service-detail-category"><BriefcaseIcon aria-hidden="true" />{service.category}</span><h1>{service.title}</h1><p>{service.description}</p></div>
+          <p><DiscoveryLink item={service} section="services" /></p>
           <button type="button" className="service-portfolio-cover" onClick={() => media.length && setGalleryOpen(true)} aria-label={t('openPortfolio')}>
             {primaryMedia ? primaryMedia.media_type === 'video' ? <video src={getImageUrl(primaryMedia.media_url)} muted playsInline preload="metadata" /> : <MarketplaceImage source={primaryMedia.media_url} alt={service.title} /> : <span>{t('portfolioSoon')}</span>}
             {media.length > 1 && <span className="service-media-count">{media.length} portfolio items</span>}

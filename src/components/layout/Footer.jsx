@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { TARIFIT } from '../../i18n/tarifit'
 import WaveDivider from '../common/WaveDivider'
+import { getTrustCenterTitle, getTrustCenterLanguage } from '../../i18n/trustCenterLabels'
 
 const Footer = () => {
   const currentYear = new Date().getFullYear()
@@ -51,6 +52,7 @@ const Footer = () => {
       title: t('footer.support'),
       links: [
         { name: t('footer.helpCenter'), path: '/help' },
+        { name: getTrustCenterTitle(i18n.language), path: '/trust', lang: getTrustCenterLanguage(i18n.language) },
         { name: t('footer.contactUs'), path: '/contact' },
         { name: t('footer.terms'), path: '/terms' },
         { name: t('footer.privacy'), path: '/privacy' },

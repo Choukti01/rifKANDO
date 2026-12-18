@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { getFinditRequests } from '../../services/api';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
+import DiscoveryLink from '../../components/common/DiscoveryLink';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import useAuth from '../../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
@@ -249,6 +250,7 @@ const FindItPage = () => {
                       <span>{t('findit.public.offer', { count: request.offer_count })}</span>
                     </div>
                     <h3><bdi>{request.title}</bdi></h3>
+                    <DiscoveryLink item={request} section="findit" />
                     <p dir="auto">{request.description}</p>
                     <div className="findit-request-facts">
                       <span><MapPinIcon aria-hidden="true" /> {request.city}</span>

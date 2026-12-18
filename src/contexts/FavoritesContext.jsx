@@ -102,10 +102,10 @@ const FavoritesState = ({ children, isAuthenticated }) => {
 };
 
 export const FavoritesProvider = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   return (
-    <FavoritesState key={isAuthenticated ? 'authenticated' : 'anonymous'} isAuthenticated={isAuthenticated}>
+    <FavoritesState key={isAuthenticated ? `account:${user?.id ?? ''}` : 'anonymous'} isAuthenticated={isAuthenticated}>
       {children}
     </FavoritesState>
   );
