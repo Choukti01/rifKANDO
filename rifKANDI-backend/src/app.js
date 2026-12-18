@@ -18,6 +18,7 @@ const sharp = require('sharp');
 const crypto = require('crypto');
 const { pipeline } = require('node:stream/promises');
 const { securityHeaders, createRateLimiter } = require('./middleware/security');
+const { productionHost } = require('./middleware/productionHost');
 const errorHandler = require('./middleware/errorHandler');
 const requestObservability = require('./middleware/requestObservability');
 const {
@@ -235,6 +236,7 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(requestObservability);
 app.use(securityHeaders);
+app.use(productionHost());
 
 const authRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,

@@ -97,11 +97,11 @@ is not sufficient. Scheduled uptime checks do not pin a commit.
   deployment and build-metadata read endpoints. Do not use an edit or deploy
   token. This check matches all Worker versions receiving traffic to the expected
   commit, including after a rollback or a traffic split.
-- Railway checks are independent only if an existing approved Railway service
-  URL is set in the Actions variable RIFKANDO_RAILWAY_RELEASE_ORIGIN. Do not
-  expose a new public API origin just for monitoring. Without an approved URL,
-  use Railway's dashboard to verify the active commit and deployment readiness;
-  the automated provider job explicitly reports it is unconfigured.
+- Leave RIFKANDO_RAILWAY_RELEASE_ORIGIN unset for production. The generated
+  service URL is intentionally rejected by the production host gate. Check
+  the active commit and readiness in Railway, then verify api.rifkando.com.
+  An unconfigured provider job is not evidence of a successful rollout.
+  See SECURITY.md for the required hostnames and rollback procedure.
 - Provider results are never a substitute for verifying the public shopper path.
 
 1. Run local quality checks before merging or pushing.

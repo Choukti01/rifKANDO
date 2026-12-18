@@ -56,6 +56,28 @@ const trackedFiles = execFileSync('git', ['ls-files', '-z'], {
 
 const violations = [];
 
+// This is a narrow policy check for conventional "uses:" workflow steps,
+// not a replacement for GitHub's repository-wide action pinning policy.
+const workflowDirectory = path.join(repositoryRoot, '.github', 'workflows');
+for (const file of fs.readdirSync(workflowDirectory).filter(name => /\.ya?ml$/i.test(name))) {
+  const lines = fs.readFileSync(path.join(workflowDirectory, file), 'utf8').split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const use = line.match(/^\s*(?:-\s+)?uses:\s*['"]?([^\s'"#]+)/)?.[1];
+    if (!use || use.startsWith('./')) continue;
+    if (use.startsWith('docker://') ? !/@sha256:[a-f\d]{64}$/i.test(use) : !/@[a-f\d]{40}$/i.test(use)) {
+      violations.push(`.github/workflows/${file}:${index + 1}: external actions and reusable workflows must be pinned to an immutable revision`);
+    }
+    if (use.startsWith('actions/checkout@')) {
+      let end = index + 1;
+      while (end < lines.length && !/^\s*-\s+\S/.test(lines[end]) && !/^\s{0,4}\S/.test(lines[end])) end++;
+      if (!lines.slice(index + 1, end).some(entry => /^\s+persist-credentials:\s*false\s*(?:#.*)?$/.test(entry))) {
+        violations.push(`.github/workflows/${file}:${index + 1}: checkout must not persist credentials`);
+      }
+    }
+  }
+}
+
 for (const relativePath of trackedFiles) {
   const pathViolation = blockedPath(relativePath);
   if (pathViolation) {
@@ -77,7 +99,7 @@ for (const relativePath of trackedFiles) {
 if (violations.length) {
   console.error('Repository hygiene check failed:');
   for (const violation of violations) console.error(`- ${violation}`);
-  console.error('Remove the tracked file or credential, rotate any exposed secret, then rerun this check.');
+  console.error('Fix the violations, rotate any exposed secret, then rerun this check.');
   process.exitCode = 1;
 } else {
   console.log(`Repository hygiene check passed for ${trackedFiles.length} tracked files.`);

@@ -20,8 +20,10 @@ jobs:
       VITE_API_URL: http://127.0.0.1:5000/api
       VITE_GOOGLE_CLIENT_ID: rifkando-ci.apps.googleusercontent.com
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
           cache: npm
@@ -35,7 +37,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - name: Upload browser test diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-test-results
           path: test-results/
@@ -48,13 +50,16 @@ jobs:
       run:
         working-directory: rifKANDI-backend
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
           cache: npm
           cache-dependency-path: rifKANDI-backend/package-lock.json
       - run: npm ci
+      - run: node --test scripts/productionHost.test.js
       - run: npm test
 
   withdrawal-retries:
@@ -68,8 +73,10 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
       - run: npm ci
@@ -103,8 +110,10 @@ jobs:
       # visible by default. Migrations and the API must choose their schema.
       PGOPTIONS: '-c search_path='
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
       - run: npm ci
@@ -134,8 +143,10 @@ jobs:
       POSTGRES_MIGRATION_CONFIRM: apply-postgres-schema
       PGOPTIONS: '-c search_path='
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
       - run: npm ci
@@ -146,8 +157,10 @@ jobs:
     name: Repository and dependency security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.16.0
       - run: npm run test:repository-hygiene
