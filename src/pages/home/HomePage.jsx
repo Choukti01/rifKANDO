@@ -7,10 +7,8 @@ import { getImageUrl } from '../../utils/imageUtils';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import WaveDivider from '../../components/common/WaveDivider';
-import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { useTranslation } from 'react-i18next';
 import { useMidaI18n } from '../../i18n/midaI18n';
-import { guidePaths } from '../../components/seo/guidePaths';
 
 const ACTIVE_MARKETPLACE_SECTIONS = Object.freeze(['products', 'findit', 'services', 'courses', 'mida']);
 
@@ -36,8 +34,6 @@ const HomePage = () => {
     midaCount: sections.mida?.total ?? 0,
   };
   const selectedLanguage = i18n.resolvedLanguage || i18n.language || 'en';
-  const languageCode = selectedLanguage.split('-')[0];
-  const guidePath = Object.hasOwn(guidePaths, languageCode) ? guidePaths[languageCode] : guidePaths.en;
   const countLocale = selectedLanguage.startsWith('ar') ? 'ar-MA' : selectedLanguage.startsWith('fr') ? 'fr-MA' : 'en-MA';
 
   useEffect(() => {
@@ -137,10 +133,6 @@ const HomePage = () => {
             <Link to="/findit" className="home-findit-link">
               <MagnifyingGlassIcon aria-hidden="true" /> {t('home.tryFindit')}
             </Link>
-            <p><a href={guidePath} lang={guidePath.split('/')[1]} className="home-guide-link">
-              {guidePath.startsWith('/fr/') ? 'Comment fonctionne rifKANDO ?' : guidePath.startsWith('/ar/') ? 'كيف يعمل ريفكاندو؟' : 'How does rifKANDO work?'}
-            </a></p>
-            <p><DiscoveryLink className="home-guide-link" /></p>
           </div>
         </div>
       </section>
@@ -311,7 +303,6 @@ const HomePage = () => {
         .hero-title-accent { position: relative; display: inline-block; color: var(--color-brand-action); }
         .hero-title-accent::after { content: ''; position: absolute; right: 0; bottom: -0.12em; left: 0; height: 0.12em; border-radius: var(--radius-full); background: var(--color-brand-blue); opacity: 0.85; }
         .hero-description { max-width: 46rem; margin: 0 auto .75rem; font-size: 1.125rem; color: #475569; line-height: 1.7; }
-        .home-guide-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-brand-action-hover); text-decoration: underline; text-underline-offset: .2em; }
         .hero-buttons { display: flex; gap: 1rem; justify-content: center; }
         .btn-large { padding: 0.875rem 2rem; font-size: 1rem; }
         .categories-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; }

@@ -19,7 +19,12 @@ test('discovery loads on demand, uses favorites only by choice, and isolates sec
     return route.fulfill({ json: {} });
   });
   await page.goto('/', { waitUntil: 'commit' });
-  const entry = page.getByRole('link', { name: 'Discover on rifKANDO', exact: true });
+  const entry = page.locator('footer a[href="/discover"]');
+  await expect(page.locator('.hero-content .home-findit-link')).toHaveText('Looking for something? Try FINDit', { timeout: 12000 });
+  await expect(page.locator('.hero-content video, .hero-content a[href="/discover"], .hero-content a[href="/en/marketplace-guide"]')).toHaveCount(0);
+  await expect(page.locator('footer a[href="/en/marketplace-guide"]')).toHaveCount(1);
+  await entry.scrollIntoViewIfNeeded();
+  await expect(entry).toHaveAccessibleName('Discover on rifKANDO');
   await expect(entry).toBeVisible({ timeout: 12_000 });
   expect(calls).toHaveLength(0);
   await entry.click();

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { TARIFIT } from '../../i18n/tarifit'
 import WaveDivider from '../common/WaveDivider'
+import { guidePaths } from '../seo/guidePaths'
+import { getDiscoveryLocale } from '../../i18n/discovery'
 import { getTrustCenterTitle, getTrustCenterLanguage } from '../../i18n/trustCenterLabels'
 
 const Footer = () => {
@@ -29,6 +31,8 @@ const Footer = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const { locale, copy } = getDiscoveryLocale(i18n.resolvedLanguage || i18n.language)
+  const guideName = { en: 'How does rifKANDO work?', fr: 'Comment fonctionne rifKANDO ?', ar: 'كيف يعمل ريفكاندو؟' }[locale]
   const sections = [
     {
       title: t('footer.marketplace'),
@@ -38,6 +42,7 @@ const Footer = () => {
         { name: t('nav.services'), path: '/services' },
         { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market', lang: i18n.language === TARIFIT ? TARIFIT : undefined },
         { name: t('findit.navigation'), path: '/findit' },
+        { name: copy.title, path: '/discover', lang: locale },
       ],
     },
     {
@@ -52,6 +57,7 @@ const Footer = () => {
       title: t('footer.support'),
       links: [
         { name: t('footer.helpCenter'), path: '/help' },
+        { name: guideName, path: guidePaths[locale], lang: locale, document: true },
         { name: getTrustCenterTitle(i18n.language), path: '/trust', lang: getTrustCenterLanguage(i18n.language) },
         { name: t('footer.contactUs'), path: '/contact' },
         { name: t('footer.terms'), path: '/terms' },
@@ -96,7 +102,7 @@ const Footer = () => {
                 <ul className="footer-links">
                   {section.links.map((link) => (
                     <li key={link.name}>
-                      <Link to={link.path} className="footer-link" lang={link.lang}>{link.name}</Link>
+                      <Link to={link.path} reloadDocument={link.document} className="footer-link" lang={link.lang}>{link.name}</Link>
                     </li>
                   ))}
                 </ul>

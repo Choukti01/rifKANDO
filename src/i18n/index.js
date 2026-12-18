@@ -14,7 +14,7 @@ export const resources = {
 resources.en.translation.home.headline = 'Buy. Find. Hire. Grow.';
 resources.en.translation.home.headlineLead = 'Buy. Find. Hire.';
 resources.en.translation.home.headlineAccent = 'Grow.';
-Object.assign(resources.en.translation.home, { tryFindit: 'Looking for something? Try FINDiT', viewListing: 'View listing', exploreSection: 'Explore this section' });
+Object.assign(resources.en.translation.home, { tryFindit: 'Looking for something? Try FINDit', viewListing: 'View listing', exploreSection: 'Explore this section' });
 resources.en.translation.nav.findit = 'FINDit';
 resources.en.translation.nav.mida = 'Food Market';
 delete resources.en.translation.nav.bookings;
