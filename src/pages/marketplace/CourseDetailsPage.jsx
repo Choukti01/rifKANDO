@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import DiscoveryLink from '../../components/common/DiscoveryLink';
+import ListingSeo from '../../components/seo/ListingSeo';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { StarIcon, UserGroupIcon, ClockIcon, AcademicCapIcon, CheckBadgeIcon, PlayIcon } from '@heroicons/react/24/outline';
 import api, { getCourse } from '../../services/api';
@@ -105,6 +106,7 @@ const CourseDetailsPage = () => {
 
   return (
     <div className="course-details">
+      <ListingSeo kind="course" item={course} id={id}/>
       <div className="container">
         <div className="course-grid">
           <div className="course-main">

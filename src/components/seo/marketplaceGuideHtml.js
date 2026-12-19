@@ -1,3 +1,5 @@
+import {electronics,rifPath} from './discoveryHtml.js';
+import { localPath } from './sectionLocales.js';
 import { marketplaceGuides } from './marketplaceGuideCopy.js';
 import { SEO_ORIGIN } from './seoConfig.js';
 
@@ -18,8 +20,9 @@ export function getMarketplaceGuideHtml(path) {
   const alternates = [...variants, ['x-default', marketplaceGuides.en]].map(([code, item]) =>
     `<link rel="alternate" hreflang="${code}" href="${SEO_ORIGIN}${item.path}">`).join('');
   const sections = guide.sections.map(([title, body, link], index) =>
-    `<article><h3>${escape(title)}</h3><p>${escape(body)}</p><a href="${destinations[index]}">${escape(link)}</a></article>`).join('');
+    `<article><h3>${escape(title)}</h3><p>${escape(body)}</p><a href="${localPath(destinations[index],lang)}">${escape(link)}</a></article>`).join('');
   const help = guide.help.map((label, index) => `<a href="${helpPaths[index]}">${escape(label)}</a>`).join(' ');
+  const [category,title]=electronics[lang];
 
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
@@ -39,6 +42,6 @@ export function getMarketplaceGuideHtml(path) {
   <section><h2>${escape(guide.sectionsHeading)}</h2><div class="grid">${sections}</div></section>
   <section class="seller"><h2>${escape(guide.sellerHeading)}</h2><p>${escape(guide.sellerBody)}</p><a href="/choose-seller-type">${escape(guide.sellerLink)}</a></section>
 </main>
-<footer class="wrap">${help}</footer>
+<footer class="wrap"><a href="${category}">${escape(title)}</a><a lang="rif" href="${rifPath}">Tarifact</a>${help}</footer>
 </body></html>`;
 }

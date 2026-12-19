@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { TARIFIT } from '../../i18n/tarifit'
 import WaveDivider from '../common/WaveDivider'
+import { localPath } from '../seo/sectionLocales'
 import { guidePaths } from '../seo/guidePaths'
 import { getDiscoveryLocale } from '../../i18n/discovery'
 import { getTrustCenterTitle, getTrustCenterLanguage } from '../../i18n/trustCenterLabels'
@@ -43,7 +44,7 @@ const Footer = () => {
         { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market', lang: i18n.language === TARIFIT ? TARIFIT : undefined },
         { name: t('findit.navigation'), path: '/findit' },
         { name: copy.title, path: '/discover', lang: locale },
-      ],
+      ].map(link=>({...link,path:localPath(link.path,i18n.language)})),
     },
     {
       title: t('footer.sellers'),

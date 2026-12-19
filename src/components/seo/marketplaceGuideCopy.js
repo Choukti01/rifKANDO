@@ -1,6 +1,8 @@
+import { internationalGuides } from './internationalGuides.js';
 import { guidePaths } from './guidePaths.js';
 
 export const marketplaceGuides = {
+  ...internationalGuides,
   en: {
     path: guidePaths.en,
     language: 'English',

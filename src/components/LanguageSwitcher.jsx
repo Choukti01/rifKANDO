@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
+import { localPath, sectionFor } from './seo/sectionLocales';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { TARIFACT_LABEL, TARIFIT } from '../i18n/tarifit';
 
 const languages = [
@@ -10,19 +12,31 @@ const languages = [
   { code: TARIFIT, text: TARIFACT_LABEL, short: 'RIF', native: TARIFACT_LABEL },
 ];
 
+function useSwitch(i18n) {
+  const navigate=useNavigate();
+  const {pathname,search,hash}=useLocation();
+  return code=>{
+    const path=pathname.replace(/\/+$/,'');
+    void i18n.changeLanguage(code);
+    if(sectionFor(path)) navigate(localPath(path,code)+search+hash,{replace:true});
+  };
+}
+
 const LanguageSwitcher = () => {
   const { i18n, t } = useTranslation();
+  const select=useSwitch(i18n);
   const currentLang = i18n.language;
 
   return (
     <div className="language-switcher" role="group" aria-label={t('common.languageSelector')}>
-      {languages.map(({ code, labelKey, text }) => <button key={code} type="button" onClick={() => i18n.changeLanguage(code)} className={`lang-btn ${currentLang === code ? 'active' : ''}`} aria-pressed={currentLang === code} aria-label={labelKey ? t(labelKey) : text}>{text}</button>)}
+      {languages.map(({ code, labelKey, text }) => <button key={code} type="button" onClick={() => select(code)} className={`lang-btn ${currentLang === code ? 'active' : ''}`} aria-pressed={currentLang === code} aria-label={labelKey ? t(labelKey) : text}>{text}</button>)}
     </div>
   );
 };
 
 export function MobileLanguageSwitcher({ open, onOpenChange }) {
   const { i18n, t } = useTranslation();
+  const select=useSwitch(i18n);
   const panelId = useId();
   const root = useRef(null);
   const trigger = useRef(null);
@@ -59,7 +73,7 @@ export function MobileLanguageSwitcher({ open, onOpenChange }) {
         <p>{t('common.languageSelector')}</p>
         {languages.map(({ code, native }) => (
           <button key={code} type="button" className="mobile-language-option" aria-pressed={selected.code === code} onClick={() => {
-            void i18n.changeLanguage(code);
+            select(code);
             onOpenChange(false);
             trigger.current?.focus();
           }}>

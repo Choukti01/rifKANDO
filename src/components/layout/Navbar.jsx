@@ -1,6 +1,7 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { localPath } from '../seo/sectionLocales';
 import useAuth from '../../hooks/useAuth';
 import LanguageSwitcher, { MobileLanguageSwitcher } from '../LanguageSwitcher';
 import { TARIFIT } from '../../i18n/tarifit';
@@ -65,7 +66,7 @@ const Navbar = ({ showAccountName = true }) => {
     { name: t('nav.services'), path: '/services' },
     { name: t('nav.mida', { defaultValue: 'Food Market' }), path: '/food-market', lang: i18n.language === TARIFIT ? TARIFIT : undefined },
     { name: t('findit.navigation'), path: '/findit' },
-  ];
+  ].map(link=>({...link,path:localPath(link.path,i18n.language)}));
   const isSeller = user?.role === 'seller' || user?.roles?.includes('seller');
   const canOperateCod = Boolean(user?.canOperateCod);
   const canReconcileCod = Boolean(user?.canReconcileCod);

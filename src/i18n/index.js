@@ -1041,7 +1041,8 @@ resources[TARIFIT] = { translation: buildTarifactCatalog(resources.en.translatio
 const supportedLanguages = ['en', 'fr', 'ar', TARIFIT];
 let savedLanguage;
 try { savedLanguage = localStorage.getItem('rifkando_language'); } catch { /* Storage may be disabled. */ }
-const initialLanguage = supportedLanguages.includes(savedLanguage) ? savedLanguage : 'en';
+const initialLanguage = typeof window!=='undefined' && new URLSearchParams(window.location.search).get('lang')===TARIFIT
+  ? TARIFIT : supportedLanguages.includes(savedLanguage) ? savedLanguage : 'en';
 
 i18n.use(initReactI18next).init({ resources, supportedLngs: supportedLanguages, lng: initialLanguage, fallbackLng: 'en', interpolation: { escapeValue: false }, react: { useSuspense: false } });
 

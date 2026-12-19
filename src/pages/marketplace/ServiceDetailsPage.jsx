@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import DiscoveryLink from '../../components/common/DiscoveryLink';
+import ListingSeo from '../../components/seo/ListingSeo';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BriefcaseIcon, CheckBadgeIcon, ClockIcon, GlobeAltIcon, StarIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
@@ -76,6 +77,7 @@ const ServiceDetailsPage = () => {
 
   return <ServiceLocalized><main className="service-detail-page">
     <div className="service-detail-shell">
+      <ListingSeo kind="service" item={service} id={id}/>
       <nav className="service-detail-breadcrumb"><Link to="/services">Services</Link><span>/</span><span>{service.category}</span></nav>
       <div className="service-detail-layout">
         <section className="service-detail-main">

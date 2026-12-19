@@ -51,6 +51,8 @@ describe('Cloudflare Worker catalog snapshot route', () => {
 
     const sitemap = await response.text();
     expect(response.headers.get('content-type')).toContain('application/xml');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    for(const {path} of sectionRoutes) expect(sitemap).toContain('<loc>https://www.rifkando.com'+path+'</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/products</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/findit</loc>');
     expect(sitemap).toContain('<loc>https://www.rifkando.com/services</loc>');
@@ -169,6 +171,23 @@ describe('Cloudflare Worker catalog snapshot route', () => {
   });
 });
 
+import { localPath, sectionRoutes } from './components/seo/sectionLocales';
+it.each(sectionRoutes)('serves localized section $path before JavaScript',async ({path,lang,paths})=>{
+  const origin='https://www.rifkando.com';
+  const shell='<html lang="en"><head><title>Home</title><meta name="description"><link rel="canonical"></head><body><div id="root"></div></body></html>';
+  const response=await worker.fetch(new Request(origin+path+'?utm_source=test'),{
+    ASSETS:{fetch:async()=>new Response(shell,{headers:{'Content-Type':'text/html'}})}
+  });
+  const html=await response.text();
+  expect(html).toContain(`<html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}">`);
+  expect(html).toContain(`rel="canonical" href="${origin+path}"`);
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
+  expect(html).toContain('"@type":"CollectionPage"');
+  for(const [code,url] of Object.entries({...paths,'x-default':paths.en})){
+    expect(html).toContain(`hreflang="${code}" href="${origin+url}"`);
+  }
+});
+
 describe('localized marketplace guides', () => {
   const pages = [
     ['en', 'ltr', '/en/marketplace-guide', 'Where to start'],
@@ -190,7 +209,7 @@ describe('localized marketplace guides', () => {
     }
     expect(html).toContain('hreflang="x-default" href="https://www.rifkando.com/en/marketplace-guide"');
     for (const section of ['products', 'food-market', 'services', 'courses', 'findit']) {
-      expect(html).toContain(`href="/${section}"`);
+      expect(html).toContain(`href="${localPath('/'+section,language)}"`);
     }
     expect(html.match(/<article>/g)).toHaveLength(5);
     expect(html).not.toContain('<script');

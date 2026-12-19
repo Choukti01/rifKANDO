@@ -8,6 +8,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import WaveDivider from '../../components/common/WaveDivider';
+import { localPath } from '../../components/seo/sectionLocales';
 import { useTranslation } from 'react-i18next';
 import { useMidaI18n } from '../../i18n/midaI18n';
 
@@ -129,10 +130,10 @@ const HomePage = () => {
             </p>
             <SmartSearch className="rk-home" />
             <div className="hero-buttons">
-              <Link to="/products" className="btn btn-primary btn-large">{t('home.startShopping')}</Link>
+              <Link to={localPath('/products',selectedLanguage)} className="btn btn-primary btn-large">{t('home.startShopping')}</Link>
               <Link to="/choose-seller-type" className="btn btn-outline btn-large">{t('home.becomeSeller')}</Link>
             </div>
-            <Link to="/findit" className="home-findit-link">
+            <Link to={localPath('/findit',selectedLanguage)} className="home-findit-link">
               <MagnifyingGlassIcon aria-hidden="true" /> {t('home.tryFindit')}
             </Link>
           </div>
@@ -155,7 +156,7 @@ const HomePage = () => {
             {categories.map((cat) => {
               const Icon = cat.icon;
               return (
-                <Link key={cat.path} to={cat.path} className="category-card">
+                <Link key={cat.path} to={localPath(cat.path,selectedLanguage)} className="category-card">
                   <div className="category-icon">
                     <Icon className="category-icon-svg" />
                   </div>
@@ -175,7 +176,7 @@ const HomePage = () => {
         <div className="container">
           <div className="featured-header">
             <h2 className="featured-title">{t('home.featured')}</h2>
-            <Link to="/products" className="view-all-link">
+            <Link to={localPath('/products',selectedLanguage)} className="view-all-link">
               {t('home.viewAll')} <ArrowRightIcon className="view-all-icon" />
             </Link>
           </div>

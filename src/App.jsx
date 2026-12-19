@@ -98,6 +98,7 @@ import PageTransition from './components/common/PageTransition'
 import UnderDevelopment from './components/common/UnderDevelopment'
 import MarketplaceBrowsingNotice from './components/common/MarketplaceBrowsingNotice'
 import NotFoundPage from './components/common/NotFoundPage'
+import { sectionRoutes } from './components/seo/sectionLocales'
 import RouteSeo from './components/seo/RouteSeo'
 import LocalizedBrand from './components/common/LocalizedBrand'
 import TarifitPreview from './components/common/TarifitPreview'
@@ -154,6 +155,10 @@ function AppContent() {
                     <Routes location={location}>
                   {/* Public Routes */}
                   <Route path="/" element={<HomePage />} />
+                  {sectionRoutes.filter(r=>r.metadata).map(({path,base})=>{
+                    const Page={'/products':ProductsPage,'/services':ServicesPage,'/courses':CoursesPage,'/food-market':MidaPage,'/findit':FindItPage}[base];
+                    return <Route key={path} path={path} element={<Page/>}/>;
+                  })}
                   <Route path="/products" element={<ProductsPage />} />
                   <Route path="/product/:id" element={<ProductDetailsPage />} />
                   {/* Digital downloads remain parked. Food Market uses the hardened physical-product COD workflow. */}

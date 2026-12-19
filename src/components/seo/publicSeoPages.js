@@ -1,3 +1,4 @@
+import { sectionRoutes } from './sectionLocales.js';
 // Shared by the Cloudflare document shell and React route metadata.
 const publicSeoPages = {
   '/': {
@@ -44,5 +45,8 @@ const publicSeoPages = {
   '/privacy': { title: 'Privacy Policy | rifKANDO', description: 'Read how rifKANDO handles privacy, account information, and marketplace data.' },
 };
 
+for (const route of sectionRoutes) {
+  if (route.metadata) publicSeoPages[route.path] = route.metadata;
+}
 export const publicSeoPaths = Object.keys(publicSeoPages);
 export const getStaticSeoPage = (path) => Object.hasOwn(publicSeoPages, path) ? publicSeoPages[path] : undefined;

@@ -1,4 +1,7 @@
 import { DEFAULT_SEO_IMAGE as DEFAULT_IMAGE, SEO_ORIGIN as CANONICAL_ORIGIN, getHomepageSchema } from './components/seo/seoConfig.js';
+import {categoryLanguage,categoryPage,eligible,electronics,rifPage,rifPath,threshold} from './components/seo/discoveryHtml.js';
+import { listingMetadata } from './components/seo/listingMetadata.js';
+import { sectionFor, alternates, sectionSchema, localPath } from './components/seo/sectionLocales.js';
 import { getStaticSeoPage, publicSeoPaths } from './components/seo/publicSeoPages.js';
 import { getMarketplaceGuideHtml, marketplaceGuideLanguageLinks, marketplaceGuidePaths } from './components/seo/marketplaceGuideHtml.js';
 
@@ -18,7 +21,7 @@ const isHtmlNavigation = (request) => request.method === 'GET' && request.header
 const isPageRequest = (request, path) => isHtmlNavigation(request) || (
   request.method === 'GET'
   && (!request.headers.has('accept') || request.headers.get('accept') === '*/*')
-  && (getStaticSeoPage(path) || isPrivatePath(path) || /^\/(?:product|profile)\/[1-9]\d*$/.test(path))
+  && (getStaticSeoPage(path) || isPrivatePath(path) || /^\/(?:product|profile|course|service)\/[1-9]\d*$/.test(path))
 );
 const isSafeId = (value) => /^[1-9]\d*$/.test(String(value));
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -44,20 +47,28 @@ const getJson = async (url, timeoutMs = 3500) => {
 const getPageMetadata = async (path) => {
   const staticMetadata = getStaticSeoPage(path);
   if (staticMetadata) {
-    const schema = path === '/' ? getHomepageSchema(staticMetadata.description) : undefined;
-    return { ...staticMetadata, image: DEFAULT_IMAGE, type: 'website', schema };
+    const schema = path === '/' ? getHomepageSchema(staticMetadata.description) : sectionSchema(path,staticMetadata);
+    const heading = staticMetadata.heading || staticMetadata.title.split(' | ')[0];
+    return { ...staticMetadata, heading, image: DEFAULT_IMAGE, type: 'website', schema };
   }
 
+  const listing=path.match(/^\/(course|service)\/([1-9]\d*)$/);
+  if (listing) {
+    const [,kind,id]=listing;
+    const payload=await getJson(`${API_ORIGIN}/${kind}s/${id}`);
+    const meta=listingMetadata(kind,payload?.[kind]);
+    if(meta?.path===path) return meta;
+  }
   const productMatch = path.match(/^\/product\/([1-9]\d*)$/);
   if (productMatch) {
     const payload = await getJson(`${API_ORIGIN}/products/${productMatch[1]}`);
     const product = payload?.product;
-    if (product) {
+    if (product && (!product.status || product.status==='published')) {
       const image = absoluteMediaUrl(product.media?.find((item) => item.media_type !== 'video')?.media_url || product.image);
       const price = Number(product.price ?? ((Number(product.price_minor) || 0) / 100));
       const description = String(product.description || `${product.title} available on rifKANDO.`).slice(0, 160);
       return {
-        title: `${product.title} | rifKANDO`, description, image, type: 'product',
+        heading:product.title, title: `${product.title} | rifKANDO`, description, image, type: 'product',
         schema: [{
           '@context': 'https://schema.org', '@type': 'Product', name: product.title, description, image: [image],
           offers: {
@@ -84,7 +95,7 @@ const getPageMetadata = async (path) => {
         ...(reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(seller.averageRating || 0).toFixed(1), reviewCount } } : {}),
       };
       return {
-        title: `${seller.name} | rifKANDO Seller Storefront`, description, image, type: 'profile',
+        heading:seller.name, title: `${seller.name} | rifKANDO Seller Storefront`, description, image, type: 'profile',
         schema: [{ '@context': 'https://schema.org', '@type': 'ProfilePage', name: `${seller.name} | rifKANDO seller storefront`, description, url: `${CANONICAL_ORIGIN}${path}`, mainEntity: person }],
       };
     }
@@ -103,7 +114,8 @@ const withCrawlerHeaders = (path, response) => {
 // React replaces this content when the application starts.
 const staticPageBody = (path, metadata) => {
   if (!metadata.heading) return '';
-  const links = publicSeoPaths.filter((target) => target !== path && getStaticSeoPage(target).label)
+  const lang = sectionFor(path)?.lang || 'en';
+  const links = publicSeoPaths.filter((target) => target !== path && sectionFor(target)?.lang===lang)
     .map((target) => `<a href="${escapeHtml(target)}">${escapeHtml(getStaticSeoPage(target).label)}</a>`);
   const guideLinks = path === '/' ? `<p>Marketplace guide: ${marketplaceGuideLanguageLinks()}</p>` : '';
   return `<main class="mx-auto max-w-4xl px-5 py-10"><h1 class="text-3xl font-bold">${escapeHtml(metadata.heading)}</h1><p class="mt-3">${escapeHtml(metadata.description)}</p><nav aria-label="Marketplace sections" class="mt-4 flex flex-wrap gap-4">${links.join(' ')}</nav>${guideLinks}</main>`;
@@ -115,9 +127,10 @@ const applySeo = async (request, response, path) => {
 
   const metadata = await getPageMetadata(path);
   const canonical = escapeHtml(`${CANONICAL_ORIGIN}${path}`);
-  const robots = isPrivatePath(path) ? 'noindex,follow' : 'index,follow,max-image-preview:large';
+  const robots = isPrivatePath(path) || (!getStaticSeoPage(path) && !metadata.heading) ? 'noindex,follow' : 'index,follow,max-image-preview:large';
   const schema = metadata.schema?.length ? `<script type="application/ld+json">${JSON.stringify(metadata.schema).replace(/</g, '\\u003c')}</script>` : '';
   const headMarkup = [
+    ...alternates(path).map(([code,href])=>`<link data-section-lang rel="alternate" hreflang="${code}" href="${href}">`),
     `<meta name="robots" content="${robots}">`, `<meta property="og:title" content="${escapeHtml(metadata.title)}">`,
     `<meta property="og:description" content="${escapeHtml(metadata.description)}">`, `<meta property="og:type" content="${metadata.type}">`,
     `<meta property="og:url" content="${canonical}">`, `<meta property="og:image" content="${escapeHtml(metadata.image)}">`,
@@ -131,6 +144,10 @@ const applySeo = async (request, response, path) => {
   const html = await response.text();
   const bodyMarkup = staticPageBody(path, metadata);
   const rewrittenHtml = html
+    .replace(/<html\b[^>]*>/i, tag => {
+      const lang=sectionFor(path)?.lang;
+      return lang ? `<html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}">` : tag;
+    })
     .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(metadata.title)}</title>`)
     .replace(/<meta\s+name=["']description["'][^>]*>/i, () => `<meta name="description" content="${escapeHtml(metadata.description)}" />`)
     .replace(/<link\s+rel=["']canonical["'][^>]*>/i, () => `<link rel="canonical" href="${canonical}" />`)
@@ -174,26 +191,50 @@ const catalogSnapshotResponse = async (request) => {
   }
 };
 
+// Cap the fan-out per sitemap request. Keep successful sections if another times out.
 const dynamicSitemapEntries = async () => {
-  const catalogs = await Promise.all(['products', 'mida'].map((section) =>
-    getJson(`${API_ORIGIN}/products?sortBy=newest&page=1&limit=100&section=${section}`, 5000)));
-  const entries = new Map();
-  for (const catalog of catalogs) {
-    for (const product of Array.isArray(catalog?.products) ? catalog.products : []) {
-      if (!isSafeId(product?.id)) continue;
-      const path = `/product/${product.id}`;
-      if (entries.has(path)) continue;
-      const timestamp = Date.parse(product.updated_at || product.created_at || '');
-      entries.set(path, { path, lastmod: Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString().slice(0, 10) });
+  const sources = [
+    ['products','product','&sortBy=newest&section=products'],
+    ['products','product','&sortBy=newest&section=mida'],
+    ['courses','course',''], ['services','service',''],
+  ];
+  let incomplete=false;
+  const batches=await Promise.all(sources.map(async ([key,kind,params])=>{
+    const rows=[];
+    for(let page=1;page<=5;page++){
+      const data=await getJson(`${API_ORIGIN}/${key}?page=${page}&limit=50${params}`,3500);
+      if(!Array.isArray(data?.[key])) { incomplete=true; break; }
+      if(!data[key].length) break;
+      for(const item of data[key]){
+        if(!isSafeId(item?.id) || (item.status && item.status!=='published')) continue;
+        if(kind!=='product' && !listingMetadata(kind,item)) continue;
+        const date=Date.parse(item.updated_at || item.created_at || '');
+        rows.push({path:'/'+kind+'/'+item.id,lastmod:Number.isFinite(date)&&date<=Date.now()?new Date(date).toISOString().slice(0,10):null});
+        if(kind==='product' && isSafeId(item.seller_id) && item.seller_name?.trim())
+          rows.push({path:'/profile/'+item.seller_id});
+      }
+      if(!(data.pagination?.hasNextPage ?? (page < Number(data.pagination?.totalPages)))) break;
     }
-  }
-  return Array.from(entries.values());
+    return rows;
+  }));
+  const entries=new Map();
+  for(const row of batches.flat()) if(!entries.has(row.path)) entries.set(row.path,row);
+  return {rows:[...entries.values()],incomplete};
 };
 
+async function electronicsStock(){
+  const data=await getJson(API_ORIGIN+'/products?section=products&category=electronics&limit=50&page=1');
+  if(!Array.isArray(data?.products)) return null;
+  return [...new Map(data.products.filter(eligible).map(item=>[String(item.id),item])).values()];
+}
+
 const sitemapResponse = async (request) => {
-  const entries = [...[...publicSeoPaths, ...marketplaceGuidePaths].map((path) => ({ path })), ...await dynamicSitemapEntries()];
+  const [dynamic,stock]=await Promise.all([dynamicSitemapEntries(),electronicsStock()]);
+  const categories=stock?.length>=threshold?Object.values(electronics).map(([path])=>path):[];
+  const entries = [...[...publicSeoPaths, ...marketplaceGuidePaths,rifPath,...categories].map((path) => ({ path })), ...dynamic.rows];
+  const cache = dynamic.incomplete || !stock ? 'no-store' : 'public, max-age=300, s-maxage=900';
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.map((entry) => `<url><loc>${escapeHtml(`${CANONICAL_ORIGIN}${entry.path}`)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>`;
-  return new Response(request.method === 'HEAD' ? null : body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=900', 'X-Content-Type-Options': 'nosniff' } });
+  return new Response(request.method === 'HEAD' ? null : body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } });
 };
 
 // Serve the React shell only for browser page navigations. Returning index.html
@@ -211,12 +252,22 @@ export default {
     if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/sitemap.xml') return sitemapResponse(request);
 
     const path = normalisePath(url.pathname);
-    if (marketplaceGuidePaths.includes(path)) {
+    if (sectionFor(path) && path!==url.pathname && ['GET','HEAD'].includes(request.method))
+      return Response.redirect(CANONICAL_ORIGIN+path+url.search,301);
+    const category=categoryLanguage(path);
+    if (marketplaceGuidePaths.includes(path) || category || path===rifPath) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
       }
       if (url.pathname !== path) return Response.redirect(`${CANONICAL_ORIGIN}${path}${url.search}`, 301);
-      return new Response(request.method === 'HEAD' ? null : getMarketplaceGuideHtml(path), { headers: {
+      let content;
+      if(category){
+        const stock=await electronicsStock();
+        if(!stock) return new Response(null,{status:503,headers:{'Retry-After':'300','Cache-Control':'no-store'}});
+        if(stock.length<threshold) return Response.redirect(CANONICAL_ORIGIN+localPath('/products',category),302);
+        content=categoryPage(category,stock);
+      } else content=path===rifPath?rifPage():getMarketplaceGuideHtml(path);
+      return new Response(request.method === 'HEAD' ? null : content, { headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=300',
         'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'",
