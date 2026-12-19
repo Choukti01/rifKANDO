@@ -10,6 +10,7 @@ import MediaGallery from '../../components/MediaGallery';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import { getImageUrl } from '../../utils/imageUtils';
 import { courseYouTubeEmbedUrl } from '../../utils/courseYouTube';
+import LessonMaterials from '../../components/courses/LessonMaterials';
 import { useTranslation } from 'react-i18next';
 
 const safeLessonLink = (value) => {
@@ -153,6 +154,8 @@ const CourseDetailsPage = () => {
                     {activeLesson === index && (
                       <div className="section-content">
                         <p>{lesson.description || t('courseMarketplace.details.noDescription')}</p>
+                        {(course.isEnrolled || lesson.is_preview === true || lesson.is_preview === 1) &&
+                          <LessonMaterials key={lesson.id} courseId={course.id} lesson={lesson}/>}
                         {courseYouTubeEmbedUrl(lesson.video_url) && (
                           <div className="lesson-video">
                             <iframe
@@ -171,7 +174,7 @@ const CourseDetailsPage = () => {
                         {course.isEnrolled && lesson.delivery_type === 'telegram' && safeLessonLink(lesson.video_url) && (
                           <a className="lesson-access-link" href={safeLessonLink(lesson.video_url)} target="_blank" rel="noopener noreferrer">{t('courseMarketplace.details.openTelegram')}</a>
                         )}
-                        {!course.isEnrolled && lesson.delivery_type && lesson.delivery_type !== 'youtube' && (
+                        {!course.isEnrolled && lesson.delivery_type && lesson.delivery_type !== 'youtube' && !lesson.is_preview && (
                           <p className="lesson-access-locked">{t('courseMarketplace.details.accessLocked')}</p>
                         )}
                         {(lesson.is_preview === true || lesson.is_preview === 1) && !course.isEnrolled && (

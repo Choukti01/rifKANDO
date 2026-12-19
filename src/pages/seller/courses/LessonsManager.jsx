@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import LessonMaterials from '../../../components/courses/LessonMaterials';
+import {lessonText} from '../../../components/courses/lessonText';
 import { 
   PlusIcon, PencilIcon, TrashIcon, XMarkIcon, 
   VideoCameraIcon, DocumentIcon,
@@ -13,9 +15,9 @@ import { GuideHint } from '../../../components/onboarding/Guide';
 const LessonsManager = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { t } = useTranslation();
-  const initialDelivery = new URLSearchParams(location.search).get('delivery');
+  const { t, i18n } = useTranslation();
+  const materials = lessonText(i18n.language);
+  const [expanded,setExpanded] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [course, setCourse] = useState(null);
@@ -27,7 +29,7 @@ const LessonsManager = () => {
     description: '',
     duration: '',
     video_url: '',
-    delivery_type: ['youtube', 'zoom', 'telegram'].includes(initialDelivery) ? initialDelivery : 'youtube',
+    delivery_type: 'native',
     is_preview: false
   });
 
@@ -104,7 +106,8 @@ const LessonsManager = () => {
         await api.put(`/courses/${id}/lessons/${editingLesson.id}`, lessonData);
         toast.success(t('courseLessons.updated'));
       } else {
-        await api.post(`/courses/${id}/lessons`, lessonData);
+        const {data} = await api.post(`/courses/${id}/lessons`, lessonData);
+        setExpanded(data.lessonId);
         toast.success(t('courseLessons.added'));
       }
       setShowModal(false);
@@ -156,7 +159,7 @@ const LessonsManager = () => {
         duration: lesson.duration || '',
         video_url: lesson.video_url || '',
         delivery_type: lesson.delivery_type || 'youtube',
-        is_preview: lesson.is_preview === 1
+        is_preview: Boolean(lesson.is_preview)
       });
     } else {
       setEditingLesson(null);
@@ -165,7 +168,7 @@ const LessonsManager = () => {
         description: '',
         duration: '',
         video_url: '',
-        delivery_type: ['youtube', 'zoom', 'telegram'].includes(initialDelivery) ? initialDelivery : 'youtube',
+        delivery_type: 'native',
         is_preview: false
       });
     }
@@ -204,7 +207,8 @@ const LessonsManager = () => {
       ) : (
         <div className="lessons-list">
           {lessons.map((lesson, index) => (
-            <div key={lesson.id} className="lesson-card">
+            <div key={lesson.id}>
+            <div className="lesson-card">
               <div className="lesson-order">
                 <span className="lesson-number">{index + 1}</span>
                 <div className="order-arrows">
@@ -217,6 +221,8 @@ const LessonsManager = () => {
               </div>
               <div className="lesson-content">
                 <h3>{lesson.title}</h3>
+                <button type="button" className="materials-toggle" aria-expanded={expanded===lesson.id}
+                  onClick={()=>setExpanded(expanded===lesson.id?null:lesson.id)}>{materials[10]} {expanded===lesson.id?'−':'+'}</button>
                 <div className="lesson-meta">
                   {lesson.duration > 0 && <span>{t('courseLessons.minutes', { count: lesson.duration })}</span>}
                   {(lesson.is_preview === true || lesson.is_preview === 1) && <span className="preview-badge">{t('courseLessons.preview')}</span>}
@@ -227,6 +233,8 @@ const LessonsManager = () => {
                 <button onClick={() => openModal(lesson)} className="icon-btn edit">✏️</button>
                 <button onClick={() => handleDelete(lesson.id)} className="icon-btn delete">🗑️</button>
               </div>
+            </div>
+            {expanded===lesson.id && <LessonMaterials edit courseId={id} lesson={lesson}/>}
             </div>
           ))}
         </div>
@@ -254,7 +262,7 @@ const LessonsManager = () => {
                   <label>{t('courseLessons.durationLabel')}</label>
                   <input type="number" name="duration" value={formData.duration} onChange={handleChange} className="form-input" />
                 </div>
-                {formData.delivery_type === 'youtube' && <div className="form-group checkbox">
+                {['native','youtube'].includes(formData.delivery_type) && <div className="form-group checkbox">
                   <label>
                     <input type="checkbox" name="is_preview" checked={formData.is_preview} onChange={handleChange} />
                     <span>{t('courseLessons.preview')}</span>
@@ -262,6 +270,7 @@ const LessonsManager = () => {
                 </div>}
               </div>
 
+              {formData.delivery_type==='native' ? <p>{materials[editingLesson?27:9]}</p> : <>
               <div className="form-group">
                 <label htmlFor="lesson-delivery-type">{t('courseLessons.deliveryLabel')}</label>
                 <select id="lesson-delivery-type" name="delivery_type" value={formData.delivery_type} onChange={handleChange} className="form-input">
@@ -275,11 +284,12 @@ const LessonsManager = () => {
                 <input id="course-content-link" type="url" name="video_url" value={formData.video_url} onChange={handleChange} className="form-input" placeholder={formData.delivery_type === 'zoom' ? 'https://*.zoom.us/j/...' : formData.delivery_type === 'telegram' ? 'https://t.me/...' : 'https://youtu.be/...'} />
                 <p>{formData.delivery_type === 'youtube' ? t('courseLessons.youtubeHelp') : t('courseLessons.privateLinkHelp')}</p>
               </div>
+              </>}
 
               <div className="modal-actions">
                 <button type="button" onClick={() => setShowModal(false)} className="btn-cancel">{t('courseLessons.cancel')}</button>
                 <button type="submit" disabled={saving} className="btn-save">
-                  {saving ? t('courseLessons.saving') : (editingLesson ? t('courseLessons.update') : t('courseLessons.add'))}
+                  {saving ? t('courseLessons.saving') : (editingLesson ? t('courseLessons.update') : materials[21])}
                 </button>
               </div>
             </form>
@@ -305,7 +315,8 @@ const LessonsManager = () => {
         .arrow-btn:hover:not(:disabled) { background: #e0f2fe; color: #87CEEB; }
         .arrow-btn:disabled { opacity: 0.3; cursor: not-allowed; }
         .lesson-icon { width: 40px; height: 40px; background: #e0f2fe; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; color: #87CEEB; }
-        .lesson-content { flex: 1; }
+        .lesson-content { flex: 1; min-width:0; overflow-wrap:anywhere; }
+        .materials-toggle { color:#075785; background:#ebf7ff; padding:.7rem; border:none; border-radius:.7rem; cursor:pointer; font-weight:600; margin:.4rem 0; }
         .lesson-content h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.25rem; }
         .lesson-meta { display: flex; gap: 0.75rem; font-size: 0.7rem; color: #6b7280; margin-bottom: 0.5rem; }
         .preview-badge { background: #e0f2fe; color: #0284c7; padding: 0.125rem 0.375rem; border-radius: 0.25rem; }

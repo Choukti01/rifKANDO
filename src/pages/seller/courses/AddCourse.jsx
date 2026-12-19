@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import {lessonText} from '../../../components/courses/lessonText';
+import {useTranslation} from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../services/api';
 import toast from 'react-hot-toast';
@@ -11,7 +13,7 @@ const AddCourse = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [media, setMedia] = useState([]);
-  const [deliveryType, setDeliveryType] = useState('youtube');
+  const materials = lessonText(useTranslation().i18n.language);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -60,7 +62,7 @@ const AddCourse = () => {
       toast.success('Course created. Add your lessons next.');
       const courseId = response.data.course?.id;
       if (courseId) guideListingCreated();
-      navigate(courseId ? `/seller/dashboard/courses/${courseId}/lessons?delivery=${deliveryType}` : '/seller/dashboard/courses');
+      navigate(courseId ? `/seller/dashboard/courses/${courseId}/lessons` : '/seller/dashboard/courses');
     } catch (error) {
       console.error('Error creating course:', error);
       toast.error(error.response?.data?.error || 'Failed to create course');
@@ -125,24 +127,18 @@ const AddCourse = () => {
         </div>
 
         </section>
-        <section className="course-section"><div className="course-section-heading"><span>03</span><div><h3>How will learners attend?</h3><p>Choose the primary lesson format. You can use a different format for each lesson later.</p></div></div>
-          <div className="course-delivery-options" role="radiogroup" aria-label="Primary lesson format">
-            <button type="button" onClick={() => setDeliveryType('youtube')} className={deliveryType === 'youtube' ? 'delivery-option selected' : 'delivery-option'}><strong>On-demand video</strong><span>Private YouTube links for recorded lessons</span></button>
-            <button type="button" onClick={() => setDeliveryType('zoom')} className={deliveryType === 'zoom' ? 'delivery-option selected' : 'delivery-option'}><strong>Live sessions</strong><span>Zoom links for scheduled classes</span></button>
-            <button type="button" onClick={() => setDeliveryType('telegram')} className={deliveryType === 'telegram' ? 'delivery-option selected' : 'delivery-option'}><strong>Resource channel</strong><span>Telegram links for files and community access</span></button>
-          </div>
-          <p className="delivery-note">Access links remain hidden until rifKANDO verifies the learner’s payment.</p>
+        <section className="course-section"><div className="course-section-heading"><span>03</span><div><h3>{materials[0]}</h3><p>{materials[20]}</p></div></div>
         </section>
         <section className="course-section"><div className="course-section-heading"><span>04</span><div><h3>Course cover</h3><p>Choose images that represent your course. The first image is the cover.</p></div></div>
         <div className="form-group">
-          <label>Course images (max 10)</label>
+          <label>{materials[23]}</label>
           <MediaUploader onMediaUploaded={setMedia} existingMedia={media} maxFiles={10} />
         </div>
         </section>
         <section className="course-section"><div className="course-section-heading"><span>05</span><div><h3>Course price</h3><p>Set your price in Moroccan dirhams.</p></div></div>
           <div className="form-row"><div className="form-group"><label>Price (MAD) *</label><input type="number" name="price" value={formData.price} onChange={handleChange} className="form-input" min="0.01" step="0.01" required /></div><div className="form-group"><label>Original price (optional)</label><input type="number" name="old_price" value={formData.old_price} onChange={handleChange} className="form-input" min="0.01" step="0.01" /></div></div>
         </section>
-        <aside className="course-next"><strong>Next: build your curriculum</strong><p>After creating your course, add lessons with YouTube, Zoom, or Telegram access. rifKANDO keeps every access link private until payment verification. Your course becomes visible when created, so add your lessons promptly.</p></aside>
+        <aside className="course-next">{materials[27]}</aside>
 
         <GuideHint step="sell_preview" id="guide-course-review" />
         <GuidePreview title={formData.title} description={formData.description} />

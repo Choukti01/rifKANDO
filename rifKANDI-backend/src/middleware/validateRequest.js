@@ -949,13 +949,14 @@ const lessonPayload = (body, partial) => {
       return body.is_preview;
     })(),
     video_url: body.video_url === undefined ? undefined : text(body.video_url, 'video_url', { max: 2_048 }),
-    delivery_type: body.delivery_type === undefined ? (required ? 'youtube' : undefined) : enumValue(body.delivery_type, 'delivery_type', ['youtube', 'zoom', 'telegram']),
+    delivery_type: body.delivery_type === undefined ? (required ? 'youtube' : undefined) : enumValue(body.delivery_type, 'delivery_type', ['native','youtube', 'zoom', 'telegram']),
     content_url: body.content_url === undefined ? undefined : text(body.content_url, 'content_url', { max: 2_048 }),
   };
   const sanitized = Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined));
   const contentType = sanitized.delivery_type || 'youtube';
   const contentUrl = sanitized.content_url ?? sanitized.video_url;
   if (contentUrl) {
+    if (contentType === 'native') fail('content_url', 'Use the lesson resource editor.');
     let url;
     try { url = new URL(contentUrl); } catch { fail('content_url', 'must be a valid HTTPS link.'); }
     if (url.protocol !== 'https:' || url.username || url.password || url.port) fail('content_url', 'must be a valid HTTPS link.');
@@ -964,7 +965,7 @@ const lessonPayload = (body, partial) => {
     if (contentType === 'zoom' && !(host === 'zoom.us' || host.endsWith('.zoom.us'))) fail('content_url', 'must be a Zoom meeting link.');
     if (contentType === 'telegram' && !['t.me', 'telegram.me', 'www.t.me', 'www.telegram.me'].includes(host)) fail('content_url', 'must be a Telegram link.');
   }
-  if (sanitized.is_preview && sanitized.delivery_type && sanitized.delivery_type !== 'youtube') {
+  if (sanitized.is_preview && ['zoom','telegram'].includes(sanitized.delivery_type)) {
     fail('is_preview', 'is only available for YouTube lessons because live and Telegram links must remain private.');
   }
   if (sanitized.content_url !== undefined) sanitized.video_url = sanitized.content_url;

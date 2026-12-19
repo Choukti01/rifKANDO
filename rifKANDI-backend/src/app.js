@@ -2077,6 +2077,10 @@ app.use('/api', createCoursePaymentRoutes({
   requireCourses: requireFeature('courses'),
 }));
 
+app.use('/api/courses/:courseId/lessons/:lessonId/resources',
+  createRateLimiter({windowMs:60000,max:120,message:'Please slow down.'}),
+  require('./routes/lessonResources').routes({db,protect,optionalProtect,requireSeller}));
+
 app.use('/api', createCourseRoutes({
   db,
   protect,

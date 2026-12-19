@@ -19,6 +19,7 @@ let server;
 let shuttingDown = false;
 let codExpiryTimer;
 let alertTimer;
+let resourceCleanup;
 let publicCatalogSnapshotTimer;
 
 const shutdown = (signal) => {
@@ -35,6 +36,7 @@ const shutdown = (signal) => {
   server.close((serverError) => {
     if (codExpiryTimer) clearInterval(codExpiryTimer);
     clearTimeout(alertTimer);
+    clearTimeout(resourceCleanup);
     if (publicCatalogSnapshotTimer) clearInterval(publicCatalogSnapshotTimer);
     db.close((databaseError) => {
       if (serverError || databaseError) {
@@ -114,6 +116,12 @@ const start = async () => {
       }
     };
     void deliverAlerts();
+    const sweepResources = async () => {
+      try { await require('./src/routes/lessonResources').cleanup(db); }
+      catch { console.error('lesson_resource_sweep_failed'); }
+      if (!shuttingDown) resourceCleanup=setTimeout(sweepResources,3600000).unref();
+    };
+    void sweepResources();
     const publishPublicCatalogSnapshot = async () => {
       try {
         const result = await app.locals.publicCatalogSnapshotService?.publish();

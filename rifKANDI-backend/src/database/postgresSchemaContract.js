@@ -14,6 +14,7 @@ const EXPECTED_POSTGRES_TABLES = Object.freeze([
   'checkout_requests',
   'cod_fulfillments',
   'course_lessons',
+  'lesson_resources',
   'course_media',
   'courses',
   'digital_files',

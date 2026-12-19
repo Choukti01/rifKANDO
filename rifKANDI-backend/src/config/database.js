@@ -1945,6 +1945,25 @@ db.serialize(() => {
     (err) => { if (err) console.error('Error backfilling amount_minor on product_offers:', err.message); }
   );
 
+  db.exec(`
+CREATE TABLE IF NOT EXISTS lesson_resources (
+  id INTEGER PRIMARY KEY,
+  lesson_id INTEGER REFERENCES course_lessons(id) ON DELETE SET NULL,
+  owner_id INTEGER NOT NULL,
+  label TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  bytes INTEGER NOT NULL CHECK (bytes >= 0),
+  url TEXT,
+  object_key TEXT UNIQUE,
+  upload_id TEXT,
+  fingerprint TEXT,
+  state TEXT NOT NULL CHECK (state IN ('pending','ready','discard')),
+  expires_ms INTEGER NOT NULL,
+  UNIQUE(lesson_id, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS lesson_resources_owner ON lesson_resources(owner_id);
+CREATE INDEX IF NOT EXISTS lesson_resources_cleanup ON lesson_resources(state,expires_ms);
+  `, error => { if (error) rejectDatabaseReady(error); });
   require('../database/sqliteAlerts')(db, error => {
     if (error) rejectDatabaseReady(error);
   });
