@@ -5,6 +5,7 @@ import { BriefcaseIcon, CheckBadgeIcon, ClockIcon, GlobeAltIcon, StarIcon } from
 import toast from 'react-hot-toast';
 import MediaGallery from '../../components/MediaGallery';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
+import useGrowthVisit from '../../hooks/useGrowthVisit';
 import useAuth from '../../hooks/useAuth';
 import { getService, getServiceProvider, requestService } from '../../services/api';
 import { getImageUrl } from '../../utils/imageUtils';
@@ -16,6 +17,7 @@ const ServiceDetailsPage = () => {
   const { isAuthenticated, user } = useAuth();
   const { t, locale } = useServiceI18n();
   const [service, setService] = useState(null);
+  useGrowthVisit('service', id, service?.id);
   const [providerProfile, setProviderProfile] = useState(null);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [requirements, setRequirements] = useState('');

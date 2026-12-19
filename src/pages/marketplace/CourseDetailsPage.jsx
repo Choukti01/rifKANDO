@@ -3,6 +3,7 @@ import DiscoveryLink from '../../components/common/DiscoveryLink';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { StarIcon, UserGroupIcon, ClockIcon, AcademicCapIcon, CheckBadgeIcon, PlayIcon } from '@heroicons/react/24/outline';
 import api, { getCourse } from '../../services/api';
+import useGrowthVisit from '../../hooks/useGrowthVisit';
 import useAuth from '../../hooks/useAuth';
 import toast from 'react-hot-toast';
 import MediaGallery from '../../components/MediaGallery';
@@ -25,6 +26,7 @@ const CourseDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
+  useGrowthVisit('course', id, course?.id);
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
   const [payment, setPayment] = useState(null);

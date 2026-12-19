@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StarIcon, HeartIcon, TruckIcon, ShieldCheckIcon, ArrowPathIcon, XMarkIcon, FlagIcon } from '@heroicons/react/24/outline';
 import useCart from '../../hooks/useCart';
 import useFavorites from '../../hooks/useFavorites';
+import useGrowthVisit from '../../hooks/useGrowthVisit';
 import useAuth from '../../hooks/useAuth';
 import api, { getProduct, getProducts } from '../../services/api';
 import toast from 'react-hot-toast';
@@ -27,6 +28,7 @@ const ProductDetails = ({ id }) => {
   const { t, i18n } = useTranslation();
   const { mida } = useMidaI18n();
   const [product, setProduct] = useState(null);
+  useGrowthVisit('product', id, product?.id);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');

@@ -2039,6 +2039,7 @@ app.use('/api/my-digital', requireFeature('digital'));
 app.use('/api/my-purchases', requireFeature('digital'));
 app.use('/api/seller/digital-requests', requireFeature('digital'));
 
+app.use('/api', require('./routes/growthRoutes')({ db, protect, requireSeller, createRateLimiter }));
 app.use('/api', createProductRoutes({
   db,
   protect,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBagIcon, CurrencyDollarIcon, EyeIcon } from '@heroicons/react/24/outline';
+import { ShoppingBagIcon, CurrencyDollarIcon } from '@heroicons/react/24/outline';
+import SellerGrowth from './SellerGrowth';
 import { getMyProducts } from '../../../services/api';
 import api from '../../../services/api';
 import useAuth from '../../../hooks/useAuth';
@@ -18,46 +19,36 @@ const Overview = () => {
     totalProducts: 0,
     totalOrders: 0,
     actionOrders: 0,
-    totalOrderValue: 0,
-    totalViews: 0
+    totalOrderValue: 0
   });
   const [loading, setLoading] = useState(true);
   const [recentOrders, setRecentOrders] = useState([]);
-  const [hasPublishedListing, setHasPublishedListing] = useState(null);
+  const [published, setPublished] = useState(null);
+  const hasPublishedListing = published?.owner === user?.id && published ? published.value : null;
 
   useEffect(() => {
     let isCurrent = true;
 
     const loadDashboardData = async () => {
       try {
-        // Courses, services, and digital products are intentionally parked in
-        // launch mode. Do not request their disabled APIs from the seller
-        // overview or the browser will receive avoidable 503 responses.
-        const [productsRes, foodRes, ordersRes] = await Promise.all([
+        const [productsRes, ordersRes] = await Promise.all([
           getMyProducts().catch(() => null),
-          getMyProducts({ section: 'mida' }).catch(() => null),
           api.get('/seller/orders').catch(() => ({ data: { orders: [] } }))
         ]);
 
         if (!isCurrent) return;
 
         const products = productsRes?.data?.products || [];
-        const food = foodRes?.data?.products || [];
-        const foundPublished = [...products, ...food].some(item => item.status === 'published');
-        setHasPublishedListing(foundPublished ? true : productsRes && foodRes ? false : null);
         const orders = ordersRes.data.orders || [];
         const totalOrderValue = orders
           .filter((order) => !['cancelled', 'refused', 'returned'].includes(order.fulfillment_status || order.status))
           .reduce((sum, order) => sum + Number(order.seller_amount ?? order.seller_total ?? order.total ?? 0), 0);
-        const totalViews = products
-          .reduce((sum, item) => sum + (item.views || 0), 0);
 
         setStats({
           totalProducts: products.length,
           totalOrders: orders.length,
           actionOrders: sellerCodQueue(orders).filter(entry => entry.group === 'action').length,
-          totalOrderValue,
-          totalViews
+          totalOrderValue
         });
         setRecentOrders(orders.slice(0, 5));
       } catch (error) {
@@ -75,7 +66,7 @@ const Overview = () => {
     return () => {
       isCurrent = false;
     };
-  }, [t]);
+  }, [t, user?.id]);
 
   const getStatusColor = (status) => {
     const colors = {
@@ -107,10 +98,10 @@ const Overview = () => {
   const overviewStats = [
     { label: t('sellerOverview.orderValue'), value: `${Number(stats.totalOrderValue || 0).toLocaleString(i18n.language)} MAD`, icon: CurrencyDollarIcon, color: '#0877bf' },
     { label: t('sellerOverview.orders'), value: stats.totalOrders, icon: ShoppingBagIcon, color: '#0877bf' },
-    { label: t('sellerOverview.views'), value: Number(stats.totalViews || 0).toLocaleString(i18n.language), icon: EyeIcon, color: '#0877bf' },
   ];
   const canCreateProduct = user?.sellerType === 'product' || !user?.sellerType;
-  const listingPath = canCreateProduct ? '/seller/dashboard/products' : '/seller/dashboard/food-market';
+  const workspace = { course: 'courses', service: 'services', mida: 'food-market' }[user?.sellerType] || 'products';
+  const listingPath = '/seller/dashboard/' + workspace;
   const checklist = [
     { label: t('sellerOverview.profile'), done: Boolean(user?.name && user?.phone && user?.city), to: '/seller/dashboard/settings' },
     { label: t('sellerOverview.firstListing'), done: hasPublishedListing === true, to: listingPath + (hasPublishedListing === false ? '/add' : '') },
@@ -118,13 +109,16 @@ const Overview = () => {
   const completedSteps = checklist.filter((step) => step.done).length;
 
   return (
-    <div className="seller-overview-page">
+    <div className="seller-overview-page" key={user?.id}>
       {/* Welcome Section */}
       <div className="welcome-section">
         <h2>{t('sellerOverview.welcome', { name: user?.name?.split(' ')[0] || t('buyer.seller') })}</h2>
         <p>{hasPublishedListing === false ? t('sellerOverview.emptyLead') : t('sellerOverview.activeLead')}</p>
-        {hasPublishedListing === false ? <FirstListingActions canCreateProduct={canCreateProduct} /> :
-          <Link to={listingPath} className="seller-primary-action">{t('sellerOverview.manage')}</Link>}
+        {hasPublishedListing === false && ['products','food-market'].includes(workspace)
+          ? <FirstListingActions canCreateProduct={canCreateProduct} />
+          : <Link to={listingPath + (hasPublishedListing === false ? '/add' : '')} className="seller-primary-action">
+              {t(hasPublishedListing === false ? 'sellerOverview.firstListing' : 'sellerOverview.manage')}
+            </Link>}
         {stats.actionOrders > 0 && <div><Link to="/seller/dashboard/orders?view=action" className="seller-primary-action">
           {t('sellerCodQueue.action')} <bdi>({stats.actionOrders.toLocaleString(i18n.language)})</bdi>
         </Link></div>}
@@ -186,6 +180,7 @@ const Overview = () => {
       </div>
 
       {/* Recent Orders */}
+      <SellerGrowth owner={user?.id} onPublished={setPublished} />
       <div className="recent-orders-card">
         <div className="card-header">
           <h3>{t('sellerOverview.recentSales')}</h3>

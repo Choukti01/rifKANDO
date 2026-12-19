@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BriefcaseIcon, DocumentTextIcon, MapPinIcon, StarIcon, Squares2X2Icon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import useGrowthVisit from '../../hooks/useGrowthVisit';
 import api from '../../services/api';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
@@ -17,6 +18,7 @@ const PublicProfilePage = () => {
   const { t, i18n } = useTranslation();
   const { t: serviceT } = useServiceI18n();
   const [seller, setSeller] = useState(null);
+  useGrowthVisit('profile', userId, seller?.id);
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);

@@ -1,0 +1,29 @@
+.seller-overview-page .sg {
+  padding: clamp(15px, 3vw, 28px);
+  color: #16354d;
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 6px 28px #143d6410;
+  margin-block: 1.25rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  container-type: inline-size;
+}
+.sg .sg-head, .sg .sg-grid { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between }
+.sg .sg-grid { margin-top:16px; align-items:stretch }
+.sg .sg-grid > div { flex:1 1 115px; background:#eff8ff; padding:14px; border-radius:16px; font-size:.9rem }
+.sg .sg-grid strong { display:block; font-size:1.7rem; color:#086498 }
+.sg h3,.sg h4 { margin:0; color:#0c2740; font-weight:700; font-size:1.14rem }
+.sg > h4 { margin-top:24px }
+.sg p,.sg-head span { margin:8px 0; color:#49627a; font-size:.9rem }
+.sg article { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:center; gap:14px; padding-block:16px; border-block-start:1px solid #e2edf6; font-size:.94rem }
+.sg .sg-tip { color:#855209; font-weight:600 }
+.sg article span { display:block }
+.sg a,.sg button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding-inline:16px; color:#075e95; background:#e0f2ff; border:0; border-radius:16px; cursor:pointer; font:inherit; font-weight:600 }
+.sg a:hover,.sg button:hover { background:#cceaff }
+.sg .sg-demand { padding:18px; border-radius:16px; background:#f3f9fe; margin-top:20px }
+.sg-demand span { display:inline-block; margin-inline-end:14px; margin-bottom:12px; font-weight:600 }
+@container (max-width: 540px) {
+  .sg article { grid-template-columns:1fr; gap:8px }
+  .sg article a { justify-self:start }
+}

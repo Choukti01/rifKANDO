@@ -56,6 +56,7 @@ const EXPECTED_POSTGRES_TABLES = Object.freeze([
   'products',
   'saved_product_search_notifications',
   'saved_product_searches',
+  'seller_growth_daily',
   'refund_requests',
   'service_media',
   'service_dispute_events',
