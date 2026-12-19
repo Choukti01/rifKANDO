@@ -27,6 +27,7 @@ const FindItPage = lazy(() => import('./pages/marketplace/FindItPage'))
 const CartPage = lazy(() => import('./pages/buyer/CartPage'))
 const FavoritesPage = lazy(() => import('./pages/buyer/FavoritesPage'))
 const CheckoutPage = lazy(() => import('./pages/buyer/CheckoutPage'))
+const BuyerHome = lazy(() => import('./pages/buyer/BuyerHome'))
 const OrdersPage = lazy(() => import('./pages/buyer/OrdersPage'))
 const OrderDetailsPage = lazy(() => import('./pages/buyer/OrderDetailsPage'))
 // const MyPurchasesPage = lazy(() => import('./pages/buyer/MyPurchasesPage'))
@@ -248,6 +249,7 @@ function AppContent() {
                       <CartPage />
                     </ProtectedRoute>
                   } />
+                  <Route path="/my-rifkando" element={<ProtectedRoute><BuyerHome /></ProtectedRoute>} />
                   <Route path="/alerts" element={<ProtectedRoute><Alerts /></ProtectedRoute>} />
                   <Route path="/favorites" element={
                     <ProtectedRoute>

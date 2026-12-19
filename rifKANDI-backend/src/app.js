@@ -2039,6 +2039,7 @@ app.use('/api/my-digital', requireFeature('digital'));
 app.use('/api/my-purchases', requireFeature('digital'));
 app.use('/api/seller/digital-requests', requireFeature('digital'));
 
+app.get('/api/buyer/overview', protect, require('./routes/buyerOverview')(db,FeatureFlags.getFeatureFlags));
 app.use('/api/alert-rules',require('./routes/alertRules')(db,protect,
   createRateLimiter({windowMs:60000,max:90,message:'Please slow down.'})));
 app.get('/api/marketplace-search',

@@ -71,6 +71,7 @@ const Navbar = ({ showAccountName = true }) => {
   const canReconcileCod = Boolean(user?.canReconcileCod);
   const canReconcileServices = Boolean(user?.canReconcileServices);
   const canTrackErrors = Boolean(user?.canTrackErrors);
+  const hubLabel = ({ar:'مساحتي في rifKANDO',fr:'Mon espace rifKANDO'})[i18n.language.split('-')[0]] || 'My rifKANDO';
   const accountPath = isSeller ? '/seller/dashboard' : '/profile';
   const accountLabel = isSeller ? t('common.sellerDashboard') : t('common.profile');
 
@@ -124,6 +125,7 @@ const Navbar = ({ showAccountName = true }) => {
                           <p className="dropdown-name">{user?.name}</p>
                           <p className="dropdown-email">{user?.email}</p>
                         </div>
+                        <Link to="/my-rifkando" className="dropdown-item" onClick={() => setIsProfileOpen(false)}>{hubLabel}</Link>
                         <Link to={accountPath} className="dropdown-item" onClick={() => setIsProfileOpen(false)}>{accountLabel}</Link>
                         <Link to="/orders" className="dropdown-item" onClick={() => setIsProfileOpen(false)}>{t('common.myOrders')}</Link>
                         <Link to="/findit/dashboard" className="dropdown-item" onClick={() => setIsProfileOpen(false)}>{t('common.myFinditRequests')}</Link>
@@ -169,6 +171,7 @@ const Navbar = ({ showAccountName = true }) => {
             <div className="mobile-menu-divider"></div>
             {isAuthenticated ? (
               <>
+                <Link to="/my-rifkando" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>{hubLabel}</Link>
                 <Link to={accountPath} className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>{accountLabel}</Link>
                 <Link to="/orders" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>{t('common.myOrders')}</Link>
                 <Link to="/findit/dashboard" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>{t('common.myFinditRequests')}</Link>

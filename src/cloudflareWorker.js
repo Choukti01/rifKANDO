@@ -7,6 +7,7 @@ const PUBLIC_CATALOG_SNAPSHOT_URL = 'https://media.rifkando.com/public/catalog/l
 const SERVICE_WORKER_RECOVERY_COOKIE = 'rifkando_sw_recovery=1';
 
 const PRIVATE_PATH_PREFIXES = [
+  '/my-rifkando',
   '/admin', '/cart', '/checkout', '/favorites', '/findit/dashboard', '/login',
   '/messages', '/operations', '/orders', '/payment', '/register', '/search', '/seller', '/settings', '/discover',
 ];

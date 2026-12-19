@@ -1,0 +1,17 @@
+.rk-hub{max-width:1100px;margin:auto;padding:clamp(14px,3vw,36px);color:#10253e;overflow-wrap:anywhere}
+.rk-hub header{background:linear-gradient(115deg,#e2f4ff,#f5fbff);border-radius:24px;padding:clamp(22px,4vw,46px)}
+.rk-hub header span,.rk-hub a{color:#075d90;font-weight:600}
+.rk-hub h1{font-size:clamp(1.6rem,4vw,2.6rem);margin:8px 0 16px}
+.rk-hub h2{font-size:1.2rem;margin:0 0 14px}
+.rk-hub nav,.rk-hub section{margin-block:24px;scroll-margin-top:110px}
+.rk-hub nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.rk-hub nav a,.rk-hub .hub-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px;border:1px solid #d8e8f3;border-radius:16px;background:white;text-decoration:none;transition:background-color .18s}
+.rk-hub nav svg{width:24px;height:24px;color:var(--color-brand-blue,#1481bf)}
+.rk-hub small,.rk-hub progress{width:100%;color:#47627a;accent-color:#1182bf}
+.rk-hub b,.rk-hub button,.rk-hub .hub-actions a{background:#e5f5ff;border:none;color:#075582;border-radius:16px;padding:6px 12px}
+.rk-hub b{margin-inline-start:auto}
+.rk-hub button,.rk-hub .hub-actions a{display:inline-block;cursor:pointer;margin:4px;min-height:44px;padding:12px;text-decoration:none}
+.rk-hub .hub-row{justify-content:space-between;margin-block:8px}
+.rk-hub a:hover,.rk-hub button:hover{background:#f0f9ff;text-decoration:underline}
+.rk-hub :focus-visible{outline:3px solid #0875ac;outline-offset:2px}
+@media(max-width:670px){.rk-hub nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rk-hub nav a{padding:12px;align-content:start;font-size:.92rem}.rk-hub nav strong{width:100%;order:2}.rk-hub small{order:3}}
