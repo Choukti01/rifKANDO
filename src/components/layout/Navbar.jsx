@@ -1,18 +1,18 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MagnifyingGlassIcon, UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import useAuth from '../../hooks/useAuth';
 import LanguageSwitcher, { MobileLanguageSwitcher } from '../LanguageSwitcher';
 import { TARIFIT } from '../../i18n/tarifit';
 import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
+import SmartSearch from '../../pages/search/SmartSearch';
 import WaveDivider from '../common/WaveDivider';
 
 const Navbar = ({ showAccountName = true }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const { user, logout, isAuthenticated } = useAuth();
@@ -51,15 +51,6 @@ const Navbar = ({ showAccountName = true }) => {
       document.removeEventListener('keydown', handleEscKey);
     };
   }, [isProfileOpen]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
-      setSearchQuery('');
-      setIsMenuOpen(false);
-    }
-  };
 
   const handleLogout = () => {
     logout();
@@ -107,18 +98,7 @@ const Navbar = ({ showAccountName = true }) => {
             </div>
 
             {/* Search Bar - FIXED ALIGNMENT */}
-            <form onSubmit={handleSearch} className="search-form-desktop">
-              <div className="search-wrapper">
-                <MagnifyingGlassIcon className="search-icon" />
-                <input
-                  type="text"
-                  placeholder={t('common.search')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="search-input"
-                />
-              </div>
-            </form>
+            <SmartSearch className="search-form-desktop" />
 
             {/* Icons */}
             <div className="nav-icons">
@@ -179,15 +159,7 @@ const Navbar = ({ showAccountName = true }) => {
       {isMenuOpen && (
         <div id="mobile-navigation" className="mobile-menu">
           <div className="container">
-            <form onSubmit={handleSearch} className="mobile-search">
-              <input
-                type="text"
-                placeholder={t('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="mobile-search-input"
-              />
-            </form>
+            <SmartSearch className="mobile-search" onDone={() => setIsMenuOpen(false)} />
             {navLinks.map(link => (
               <Link key={link.path} to={link.path} className="mobile-nav-link" lang={link.lang} onClick={() => setIsMenuOpen(false)}>
                 {link.name}

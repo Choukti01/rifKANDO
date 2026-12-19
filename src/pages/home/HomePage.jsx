@@ -1,3 +1,4 @@
+import SmartSearch from '../search/SmartSearch';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBagIcon, AcademicCapIcon, WrenchScrewdriverIcon, ShoppingCartIcon, MagnifyingGlassIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
@@ -126,6 +127,7 @@ const HomePage = () => {
             <p className="hero-description">
               {t('home.valueStatement')}
             </p>
+            <SmartSearch className="rk-home" />
             <div className="hero-buttons">
               <Link to="/products" className="btn btn-primary btn-large">{t('home.startShopping')}</Link>
               <Link to="/choose-seller-type" className="btn btn-outline btn-large">{t('home.becomeSeller')}</Link>

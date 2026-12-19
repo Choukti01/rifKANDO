@@ -1,0 +1,35 @@
+.rk-search { position:relative; min-width:0; text-align:start; width:100%; color:#102943 }
+.rk-search input[type=search] { width:100%; height:46px; font:inherit; font-size:16px; border-radius:24px; border:1px solid #accfe5; padding:0 48px 0 16px; color:#102943; background:#fff }
+[dir=rtl] .rk-search input[type=search] { padding:0 16px 0 48px }
+.rk-search input:focus { outline:3px solid #70c4fa55; border-color:#168dd9 }
+.rk-search .rk-go { background:transparent; cursor:pointer; position:absolute; inset-inline-end:1px; top:1px; width:44px; height:44px; border:0; color:#0872af; display:grid; place-items:center }
+.rk-go svg { width:21px; height:21px }
+.rk-popup { position:absolute; inset-inline:0; top:calc(100% + 6px); z-index:50; color:#102943; background:white; border-radius:18px; padding:6px; box-shadow:0 12px 36px #10294324; border:1px solid #d1e8f8; max-height:min(350px,42dvh); overflow:auto; overscroll-behavior:contain; font-size:15px; line-height:1.4 }
+.search-form-desktop .rk-popup { min-width:280px; inset-inline-start:auto }
+.rk-popup [role=option],.rk-history { display:flex; align-items:center; gap:10px; padding:8px 10px; min-height:44px; border-radius:12px; overflow-wrap:anywhere }
+.rk-popup [role=option] { cursor:pointer }
+.rk-popup [role=option]:hover,.rk-popup [aria-selected=true] { background:#e7f5ff }
+.rk-popup img { width:42px; height:42px; border-radius:9px; object-fit:cover }
+.rk-popup small,.rk-results small { display:block; color:#325c79 }
+.rk-history { justify-content:space-between }
+.rk-history button { border:0; color:#075e95; background:transparent; cursor:pointer; min-height:40px }
+.rk-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.rk-results form.rk-search { display:block; max-width:680px }
+.rk-results .rk-tabs { display:flex; flex-wrap:wrap; gap:6px }
+.rk-tabs button { padding:8px 14px; background:#eef7ff; border:0; border-radius:24px; color:#16547f; min-height:44px; cursor:pointer; font:inherit }
+.rk-tabs [aria-pressed=true] { background:#0877b8; color:white }
+.rk-results .rk-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); align-items:end; padding:15px; background:#f3f9fe; border-radius:16px }
+.rk-filters label { display:grid; gap:5px; font-size:14px; min-width:0 }
+.rk-filters input,.rk-filters select { width:100%; font-size:16px }
+.rk-results .catalog-discovery__cards { grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr)) }
+.rk-results .catalog-discovery__card:hover { border-color:#168dd9 }
+.rk-results > p { margin-block:16px; overflow-wrap:anywhere }
+@media(max-width:550px) {
+  .rk-results .rk-filters { grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px }
+  .rk-filters .btn { padding-inline:6px; white-space:normal }
+}
+@media(min-width:1100px) { .rk-home { display:none } }
+@media(max-width:1099px) {
+  .home-page .rk-home { max-width:480px; margin:0 auto 20px; z-index:3 }
+  .rk-home .rk-popup { position:relative; margin-top:6px }
+}

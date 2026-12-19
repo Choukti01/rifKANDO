@@ -1,93 +1,99 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getProducts } from '../../services/api';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
 import SearchNoMatch from '../../components/common/SearchNoMatch';
-import { isValidCatalogSearchResponse } from '../../utils/catalogResponse';
+import SmartSearch, { searchMarketplace, sections, target, useSearchText } from './SmartSearch';
 
-const sorts = { relevance: 'relevance', newest: 'newest', price_asc: 'low', price_desc: 'high', rating: 'rating' };
+const sorts = { relevance:'relevance', newest:'newest', price_asc:'low', price_desc:'high', rating:'rating' };
 
 export default function SearchPage() {
-  const [params, setParams] = useSearchParams();
-  const { t, i18n } = useTranslation();
-  const query = (params.get('q') || '').trim().slice(0, 120);
-  const section = params.get('section') === 'mida' ? 'mida' : 'products';
-  const sortBy = Object.hasOwn(sorts, params.get('sort')) ? params.get('sort') : 'relevance';
-  const page = Math.min(100000, Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1));
-  const [result, setResult] = useState(null);
-  const [retry, setRetry] = useState(0);
-  const key = JSON.stringify([query, section, sortBy, page, retry]);
-  const completed = result?.key === key ? result : null;
-  const pagination = completed?.pagination;
-  const items = completed?.items || [];
-  const locale = i18n.resolvedLanguage || i18n.language || 'en';
-
-  useEffect(() => {
-    if (!query) return undefined;
-    let current = true;
-    void getProducts({ search: query, section, sortBy, page, limit: 20 }).then(({ data, headers }) => {
-      if (!isValidCatalogSearchResponse(data) || (headers?.['x-rifkando-catalog-source'] && !data.products.length)) {
-        throw new Error('Invalid catalog response');
-      }
-      if (current) setResult({ key, items: data.products, pagination: data.pagination });
-    }).catch(() => {
-      if (current) setResult({ key, error: true });
+  const [params,setParams] = useSearchParams();
+  const { t,i18n } = useTranslation();
+  const copy = useSearchText();
+  const query = (params.get('q') || '').trim().slice(0,120);
+  const section = sections.includes(params.get('section')) ? params.get('section') : 'all';
+  const sortBy = Object.hasOwn(sorts,params.get('sort')) ? params.get('sort') : 'relevance';
+  const page = Math.max(1,Math.min(99999,parseInt(params.get('page'),10)||1));
+  const amount = name => /^\d{1,10}(?:\.\d{1,2})?$/.test(params.get(name)) ? params.get(name) : '';
+  const city = (params.get('city') || '').trim().slice(0,80);
+  const filters = { section,sortBy,city,minPrice:amount('minPrice'),maxPrice:amount('maxPrice') };
+  const [result,setResult] = useState(null);
+  const [retry,setRetry] = useState(0);
+  const [invalid,setInvalid] = useState(false);
+  const input = useRef(null);
+  const filterForm = useRef(null);
+  const key = JSON.stringify({...filters,search:query,page,limit:20});
+  const done = result?.key===key ? result : null;
+  const pagination = done?.pagination;
+  const price = new Intl.NumberFormat(i18n.language || 'en',{style:'currency',currency:'MAD'});
+  useEffect(()=>{
+    setInvalid(false);
+    if (!query) return;
+    const controller = new AbortController();
+    searchMarketplace(JSON.parse(key),controller.signal).then(data=>{
+      if (!controller.signal.aborted) setResult({key,...data});
+    }).catch(error=>{
+      if (!controller.signal.aborted) setResult({key,error:true,invalid:error.response?.status===422});
     });
-    return () => { current = false; };
-  }, [key, page, query, section, sortBy]);
+    return ()=>controller.abort();
+  },[key,query,retry]);
 
-  const changeSearch = (changes) => {
-    const values = { q: query, section, sort: sortBy, ...changes };
-    const next = new URLSearchParams();
-    for (const [name, value] of Object.entries(values)) {
-      if (value && !(name === 'page' && value === 1)) next.set(name, String(value));
-    }
-    setParams(next);
-  };
-  const handleSearch = event => {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get('q');
-    changeSearch({ q: String(value || '').trim() });
-  };
+  function change(changes) {
+    const values = { q:query,section,sort:sortBy,city,minPrice:filters.minPrice,maxPrice:filters.maxPrice,...changes };
+    setParams(Object.fromEntries(Object.entries(values).filter(([,value])=>value)));
+  }
 
-  return <main className="catalog-discovery container">
+  function apply(q, selected = section) {
+    if (!filterForm.current.reportValidity()) return;
+    const values = Object.fromEntries(new FormData(filterForm.current));
+    if (values.minPrice && values.maxPrice && +values.minPrice>+values.maxPrice) return setInvalid(true);
+    setInvalid(false);
+    change({ ...values, q:q.trim(), section:selected });
+  }
+
+  return <main className="catalog-discovery container rk-results">
     <h1>{t('catalogDiscovery.title')}</h1>
-    <form onSubmit={handleSearch}>
-      <input key={query} name="q" type="search" dir="auto" aria-label={t('catalogDiscovery.placeholder')}
-        placeholder={t('catalogDiscovery.placeholder')} defaultValue={query} maxLength={120} />
-      <button type="submit" className="btn btn-primary">{t('products.search')}</button>
-    </form>
-    <div className="catalog-discovery__filters">
-      <label>{t('catalogDiscovery.section')}<select value={section} onChange={event => changeSearch({ section: event.target.value })}>
-        <option value="products">{t('catalogDiscovery.products')}</option>
-        <option value="mida">{t('catalogDiscovery.food')}</option>
-      </select></label>
-      <label>{t('catalogDiscovery.sort')}<select value={sortBy} onChange={event => changeSearch({ sort: event.target.value })}>
-        {Object.entries(sorts).map(([value, label]) => <option key={value} value={value}>{t('catalogDiscovery.' + label)}</option>)}
-      </select></label>
+    <SmartSearch key={query} inputRef={input} initial={query} filters={filters} onSearch={apply}/>
+    <div className="rk-tabs" role="group" aria-label={t('catalogDiscovery.section')}>
+      {['all',...sections].map(value=><button type="button" key={value} aria-pressed={section===value}
+        onClick={()=>apply(input.current.value,value)}>{value==='all'?copy.all:copy.label(value)}</button>)}
     </div>
+    <form className="rk-filters" ref={filterForm} key={key} onSubmit={event=>{
+      event.preventDefault();
+      apply(input.current.value);
+    }}>
+      <label>{t('catalogDiscovery.listingCity')}<input name="city" defaultValue={city} maxLength={80} dir="auto"/></label>
+      {['minPrice','maxPrice'].map(name=><label key={name}>{name==='minPrice'?copy.min:copy.max}
+        <input type="number" min="0" step="0.01" max="9999999999" name={name} defaultValue={filters[name]}/></label>)}
+      <label>{t('catalogDiscovery.sort')}<select name="sort" defaultValue={sortBy}>
+        {Object.entries(sorts).map(([value,label])=><option key={value} value={value}>{t('catalogDiscovery.'+label)}</option>)}
+      </select></label>
+      <button className="btn btn-primary">{t('products.search')}</button>
+      <button type="button" className="btn btn-outline" onClick={e=>{e.currentTarget.form.reset();setInvalid(false);setParams({q:query});}}>{copy.clear}</button>
+    </form>
+    <small>{copy.hint}</small>
+    {invalid && <p role="alert">{copy.range}</p>}
     {!query && <p>{t('catalogDiscovery.enter')}</p>}
-    {query && !completed && <LoadingSkeleton label={t('common.loading')} />}
-    {completed?.error && <ServiceUnavailableState onRetry={() => setRetry(value => value + 1)} />}
-    {pagination && <p aria-live="polite">{t('catalogDiscovery.results', { count: Number(pagination.total), query })}</p>}
-    {pagination && page === 1 && items.length === 0 && Number(pagination.total) === 0 && <SearchNoMatch query={query} section={section} />}
-    {items.length > 0 && <div className="catalog-discovery__cards">
-      {items.map(item => <Link className="catalog-discovery__card" key={item.id} to={'/product/' + item.id}>
-        <div className="catalog-discovery__picture">
-          <MarketplaceImage source={item.media?.[0]?.media_url || item.image} alt={item.title} loading="lazy" />
-        </div>
-        <strong dir="auto">{item.title}</strong>
-        {item.listing_city && <span dir="auto">{item.listing_city}</span>}
-        <span>{new Intl.NumberFormat(locale, { style: 'currency', currency: 'MAD' }).format(Number(item.price))}</span>
+    {query && !done && <LoadingSkeleton label={t('common.loading')} />}
+    {done?.invalid ? <p role="alert">{filters.maxPrice && +filters.minPrice>+filters.maxPrice?copy.range:copy.terms}</p>
+      : done?.error && <ServiceUnavailableState onRetry={()=>{setResult(null);setRetry(n=>n+1);}}/>}
+    {pagination && <p aria-live="polite">{t('catalogDiscovery.results',{count:pagination.total,query})}</p>}
+    {pagination?.total===0 && <SearchNoMatch query={query} section={section} city={city}/>}
+    <div className="catalog-discovery__cards">
+      {done?.items?.map(item=><Link key={item.section+item.id} className="catalog-discovery__card" to={target(item)}>
+        <div className="catalog-discovery__picture"><MarketplaceImage source={item.image} alt={item.title} loading="lazy"/></div>
+        <small>{copy.label(item.section)}</small><strong dir="auto">{item.title}</strong>
+        {item.city && <span dir="auto">{item.city}</span>}
+        <span>{item.price===null?copy.openBudget:<>{item.section==='findit' && copy.budget+': '}<bdi>{price.format(item.price)}</bdi></>}</span>
       </Link>)}
-    </div>}
-    {pagination && (page > 1 || page < Number(pagination.totalPages)) && <nav className="catalog-discovery__pages" aria-label={t('catalogDiscovery.title')}>
-      <button type="button" className="btn btn-outline" disabled={page === 1} onClick={() => changeSearch({ page: page - 1 })}>{t('products.previous')}</button>
-      <span>{t('products.pageOf', { current: page, total: pagination.totalPages })}</span>
-      <button type="button" className="btn btn-outline" disabled={page >= Number(pagination.totalPages)} onClick={() => changeSearch({ page: page + 1 })}>{t('products.next')}</button>
+    </div>
+    {pagination && (page>1 || page<pagination.totalPages) && <nav className="catalog-discovery__pages" aria-label={t('catalogDiscovery.title')}>
+      <button className="btn btn-outline" disabled={page===1} onClick={()=>change({page:Math.min(page-1,pagination.totalPages)})}>{t('products.previous')}</button>
+      <span>{t('products.pageOf',{current:page,total:pagination.totalPages})}</span>
+      <button className="btn btn-outline" disabled={page>=pagination.totalPages} onClick={()=>change({page:page+1})}>{t('products.next')}</button>
     </nav>}
   </main>;
 }

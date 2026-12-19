@@ -262,19 +262,44 @@ test('mobile users can save and remove a search beside the product results', asy
   expect(removed).toBe(true);
 });
 
+for (const width of [375, 820, 1440]) {
+test('smart search keyboard and section links at ' + width, async ({page}) => {
+  await page.route('**/api/marketplace-search**', route => route.fulfill({json:{
+    success:true,items:[{section:'services',title:'Wedding photographer',id:42,price:500}],
+    pagination:{total:1,totalPages:1}
+  }}));
+    await page.setViewportSize({width,height:860});
+    await visit(page,'/');
+    await expect(page.locator('.home-page')).toBeVisible();
+    const input=page.locator('.rk-search:visible input').first();
+    await input.fill('camera');
+    const option=page.getByRole('option',{name:/Wedding photographer/});
+    await expect(option).toBeVisible();
+    await input.press('ArrowDown');
+    await expect(option).toHaveAttribute('aria-selected','true');
+    await input.press('Escape');
+    await expect(option).toBeHidden();
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/search\?q=camera/);
+    await expect(page.locator('.rk-results')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.catalog-discovery__card')).toHaveAttribute('href','/service/42');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+}
+
 test('global search uses server pagination and offers FINDit only for a valid zero-result response', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const requests = [];
-  await page.route('**/api/products**', route => {
+  await page.route('**/api/marketplace-search**', route => {
     const params = new URL(route.request().url()).searchParams;
     const query = params.get('search');
     if (query) requests.push({ query, page: params.get('page'), sort: params.get('sortBy') });
     if (query === 'offline') return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
     if (query === 'cached empty') return route.fulfill({ headers: { 'x-rifkando-catalog-source': 'catalog-snapshot' },
-      json: { products: [], pagination: { total: 0, totalPages: 1 } } });
+      json: { success:true, items: [], pagination: { total: 0, totalPages: 1 } } });
     const second = params.get('page') === '2';
-    const products = query === 'huile d’olive' ? [{ id: second ? 82 : 81, title: second ? 'Deuxième annonce' : 'Huile d’olive locale', price: 60 }] : [];
-    return route.fulfill({ json: { success: true, products, pagination: { total: products.length ? 21 : 0, totalPages: products.length ? 2 : 1 } } });
+    const products = query === 'huile d’olive' ? [{ id: second ? 82 : 81, section:'products', title: second ? 'Deuxième annonce' : 'Huile d’olive locale', price: 60 }] : [];
+    return route.fulfill({ json: { success: true, items:products, pagination: { total: products.length ? 21 : 0, totalPages: products.length ? 2 : 1 } } });
   });
   await visit(page, '/search?q=' + encodeURIComponent('huile d’olive'));
   await expect(page.getByText('Huile d’olive locale', { exact: true })).toBeVisible();
