@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import useGrowthVisit from '../../hooks/useGrowthVisit';
 import api from '../../services/api';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
+import { AlertButton } from '../../components/notifications/Alerts';
 import SellerTrustSummary from '../../components/common/SellerTrustSummary';
 import { getImageUrl } from '../../utils/imageUtils';
 import SeoHead from '../../components/seo/SeoHead';
@@ -178,6 +179,7 @@ const PublicProfilePage = () => {
     <main className="seller-storefront">
       <div className="storefront-shell">
         <Link to="/products" className="storefront-back">← {t('storefront.backToProducts')}</Link>
+        <AlertButton kind="follow" value={Number(seller.id)}/>
 
         <section className="storefront-hero" aria-labelledby="storefront-title">
           <div className="storefront-avatar" aria-hidden="true">

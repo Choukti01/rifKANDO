@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { TrashIcon, ShoppingBagIcon, StarIcon } from '@heroicons/react/24/outline';
+import { useTranslation } from 'react-i18next';
+import { alertCopy } from '../../components/notifications/alertCopy';
 import useFavorites from '../../hooks/useFavorites';
 import useCart from '../../hooks/useCart';
 import useAuth from '../../hooks/useAuth';
@@ -9,6 +11,8 @@ import EmptyState from '../../components/common/EmptyState';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 
 const FavoritesPage = () => {
+  const {i18n}=useTranslation();
+  const alerts=<Link className="rk-alert-btn" to="/alerts">{alertCopy(i18n.language).title}</Link>;
   const { favorites, removeFromFavorites, loading, isEmpty } = useFavorites();
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
@@ -47,6 +51,7 @@ const FavoritesPage = () => {
   if (isEmpty) {
     return (
       <div className="container py-16">
+        {alerts}
         <EmptyState
           icon={<span>♡</span>}
           title="No favorites yet"
@@ -61,6 +66,7 @@ const FavoritesPage = () => {
     <div className="favorites-page">
       <div className="container">
         <h1 className="favorites-title">My Favorites</h1>
+        {alerts}
 
         <div className="favorites-grid">
           {favorites.map(item => (

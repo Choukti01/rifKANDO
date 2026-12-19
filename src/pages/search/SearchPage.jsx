@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import MarketplaceImage from '../../components/common/MarketplaceImage';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ServiceUnavailableState from '../../components/common/ServiceUnavailableState';
+import { AlertButton } from '../../components/notifications/Alerts';
 import SearchNoMatch from '../../components/common/SearchNoMatch';
 import SmartSearch, { searchMarketplace, sections, target, useSearchText } from './SmartSearch';
 
@@ -75,6 +76,7 @@ export default function SearchPage() {
       <button type="button" className="btn btn-outline" onClick={e=>{e.currentTarget.form.reset();setInvalid(false);setParams({q:query});}}>{copy.clear}</button>
     </form>
     <small>{copy.hint}</small>
+    {pagination && <AlertButton kind="search" value={{ search:query,section,city,minPrice:filters.minPrice,maxPrice:filters.maxPrice }}/>}
     {invalid && <p role="alert">{copy.range}</p>}
     {!query && <p>{t('catalogDiscovery.enter')}</p>}
     {query && !done && <LoadingSkeleton label={t('common.loading')} />}

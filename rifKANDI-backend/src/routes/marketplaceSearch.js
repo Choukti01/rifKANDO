@@ -126,4 +126,4 @@ function searchHandler(db,featureFlags) {
     });
   };
 }
-module.exports = { buildQuery, searchHandler };
+module.exports = { buildQuery, searchHandler, alternatives };

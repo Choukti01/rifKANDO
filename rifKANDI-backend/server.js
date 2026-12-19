@@ -18,6 +18,7 @@ const PORT = Number(process.env.PORT || 5000);
 let server;
 let shuttingDown = false;
 let codExpiryTimer;
+let alertTimer;
 let publicCatalogSnapshotTimer;
 
 const shutdown = (signal) => {
@@ -33,6 +34,7 @@ const shutdown = (signal) => {
 
   server.close((serverError) => {
     if (codExpiryTimer) clearInterval(codExpiryTimer);
+    clearTimeout(alertTimer);
     if (publicCatalogSnapshotTimer) clearInterval(publicCatalogSnapshotTimer);
     db.close((databaseError) => {
       if (serverError || databaseError) {
@@ -100,6 +102,18 @@ const start = async () => {
     void expirePendingCodOrders();
     codExpiryTimer = setInterval(() => { void expirePendingCodOrders(); }, 5 * 60 * 1000);
     codExpiryTimer.unref();
+    const deliverAlerts = async () => {
+      let backlogged = false;
+      try {
+        backlogged = await require('./src/services/smartAlerts').drain(
+          db, require('./src/services/featureFlagService').getFeatureFlags());
+      } catch (error) {
+        console.error(JSON.stringify({event:'smart_alert_retry',code:error.code}));
+      } finally {
+        if (!shuttingDown) alertTimer = setTimeout(deliverAlerts,backlogged ? 1000 : 60000).unref();
+      }
+    };
+    void deliverAlerts();
     const publishPublicCatalogSnapshot = async () => {
       try {
         const result = await app.locals.publicCatalogSnapshotService?.publish();

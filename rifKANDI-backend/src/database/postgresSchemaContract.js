@@ -1,4 +1,6 @@
 const EXPECTED_POSTGRES_TABLES = Object.freeze([
+  'alert_events',
+  'alert_rules',
   'appointments',
   'application_error_events',
   'audit_logs',

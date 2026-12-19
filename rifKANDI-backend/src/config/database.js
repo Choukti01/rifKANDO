@@ -1945,6 +1945,9 @@ db.serialize(() => {
     (err) => { if (err) console.error('Error backfilling amount_minor on product_offers:', err.message); }
   );
 
+  require('../database/sqliteAlerts')(db, error => {
+    if (error) rejectDatabaseReady(error);
+  });
   console.log('✅ All tables created/verified');
   db.get('SELECT 1 AS ready', (error) => {
     if (error) {

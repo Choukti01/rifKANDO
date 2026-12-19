@@ -4,6 +4,7 @@ import { UserIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/reac
 import useAuth from '../../hooks/useAuth';
 import LanguageSwitcher, { MobileLanguageSwitcher } from '../LanguageSwitcher';
 import { TARIFIT } from '../../i18n/tarifit';
+import '../notifications/alerts.css';
 import NotificationCenter from '../notifications/NotificationCenter';
 import { useTranslation } from 'react-i18next';
 import SmartSearch from '../../pages/search/SmartSearch';

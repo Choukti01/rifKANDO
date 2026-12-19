@@ -6,7 +6,6 @@ const {
   normalizeFilters,
   signatureFor,
   parseFilters,
-  notifyMatchingProductSearches,
 } = require('../services/savedProductSearchService');
 const { all, get, run, withTransaction } = require('../services/bookingProtocolService');
 const { buildSearchFilter, buildTitleRelevance, buildCityFilter } = require('../utils/catalogSearch');
@@ -425,21 +424,7 @@ const createProductRoutes = ({
         }
         return inserted.lastID;
       });
-      const createdProduct = {
-        id: productId,
-        seller_id: req.user.id,
-        title,
-        description,
-        category,
-        condition: condition || 'new',
-        origin_city: originCity,
-        price_minor: priceMinor,
-        marketplace_section: marketplaceSection,
-        rating: 0,
-      };
-      // Notify saved-search subscribers only after the listing and media commit.
-      void notifyMatchingProductSearches({ db, NotificationService, product: createdProduct })
-        .catch((notifyError) => console.error('Saved search notification error:', notifyError.message));
+      // The transactional alert queue delivers matches after the commit.
       return res.json({ success: true, product: { ...req.body, id: productId } });
     } catch (error) {
       return next(error);

@@ -1,0 +1,14 @@
+.rk-alerts.container { max-width:800px; padding-block:clamp(24px,5vw,60px); color:#112c48; line-height:1.6; overflow-wrap:anywhere }
+.rk-alerts section { border:1px solid #d9ebf6; background:#fff; border-radius:20px; padding:clamp(14px,3vw,24px); margin-block:20px; box-shadow:0 6px 30px #143d6408 }
+.rk-alerts h2 { font-size:1.15rem }
+.rk-alerts label,.rk-rule,.rk-alert-action { display:flex; justify-content:space-between; align-items:center; gap:14px; padding-block:10px }
+.rk-alerts label { cursor:pointer; min-height:48px }
+.rk-rule,.rk-alert-action { flex-wrap:wrap }
+.rk-alert-action { justify-content:flex-start }
+.rk-alerts input[role=switch] { width:23px; height:23px; flex:none; accent-color:#0878ba; cursor:pointer }
+.rk-alert-btn,.notification-panel .rk-alert-btn { min-height:44px; display:inline-flex; justify-content:center; align-items:center; border:0; background:#e7f5ff; color:#085782; border-radius:22px; font:inherit; padding:8px 16px; cursor:pointer; text-decoration:none; font-weight:600 }
+.rk-alert-btn[aria-pressed=true] { background:#075f94; color:#fff }
+.rk-alert-btn:disabled { opacity:.6; cursor:wait }
+.notification-panel .rk-alert-btn { width:100%; border-radius:0; font-size:.88rem }
+.notification-panel .notification-list { max-height:min(26rem,51dvh) }
+.rk-rule a { min-width:0; overflow-wrap:anywhere }

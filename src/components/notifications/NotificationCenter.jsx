@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { alertCopy, noticeTitle } from './alertCopy';
 import api from '../../services/api';
 
 const NotificationCenter = () => {
@@ -108,12 +109,13 @@ const NotificationCenter = () => {
             <div><h2>{t('notifications.label')}</h2><p>{unreadCount ? t('notifications.unread', { count: unreadCount }) : t('notifications.caughtUp')}</p></div>
             {unreadCount > 0 && <button type="button" className="notification-read-all" onClick={markAllRead}><CheckIcon aria-hidden="true" /> {t('notifications.markAllRead')}</button>}
           </header>
+          <button className="rk-alert-btn" type="button" onClick={()=>{setOpen(false);navigate('/alerts');}}>{alertCopy(i18n.language).title}</button>
           <div className="notification-list" aria-live="polite">
             {loading && <p className="notification-empty">{t('notifications.loading')}</p>}
             {!loading && !items.length && <p className="notification-empty">{t('notifications.empty')}</p>}
             {!loading && items.map((item) => (
               <button key={item.id} type="button" className={`notification-item ${item.read_at ? 'is-read' : 'is-unread'}`} onClick={() => void openNotification(item)}>
-                <span className="notification-item-copy"><strong>{item.title}</strong><span>{item.body}</span><time dateTime={item.created_at}>{relativeTimeForLocale(item.created_at)}</time></span>
+                <span className="notification-item-copy"><strong>{noticeTitle(item,i18n.language)}</strong><span dir="auto">{item.body}</span><time dateTime={item.created_at}>{relativeTimeForLocale(item.created_at)}</time></span>
                 {!item.read_at && <span className="notification-unread-dot" aria-label={t('notifications.unreadItem')} />}
               </button>
             ))}

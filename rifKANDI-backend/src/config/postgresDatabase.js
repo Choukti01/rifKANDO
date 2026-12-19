@@ -24,6 +24,7 @@ const SQLITE_BOOLEAN_COLUMNS = new Set([
 ]);
 
 const TABLES_WITHOUT_NUMERIC_ID = new Set([
+  'saved_product_search_notifications',
   'seller_growth_daily',
   'google_verifications',
   'passkey_challenges',

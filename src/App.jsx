@@ -34,6 +34,7 @@ const FindItDashboardPage = lazy(() => import('./pages/buyer/FindItDashboardPage
 const SellerTypePage = lazy(() => import('./pages/seller/SellerTypePage'))
 const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'))
 const PublicProfilePage = lazy(() => import('./pages/profile/PublicProfilePage'))
+const Alerts = lazy(() => import('./components/notifications/Alerts'))
 const SearchPage = lazy(() => import('./pages/search/SearchPage'))
 const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'))
 const PaymentFailed = lazy(() => import('./pages/PaymentFailed'))
@@ -247,6 +248,7 @@ function AppContent() {
                       <CartPage />
                     </ProtectedRoute>
                   } />
+                  <Route path="/alerts" element={<ProtectedRoute><Alerts /></ProtectedRoute>} />
                   <Route path="/favorites" element={
                     <ProtectedRoute>
                       <FavoritesPage />
